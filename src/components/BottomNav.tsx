@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Layers, Search, Plus, FolderHeart, User } from 'lucide-react';
 
 export type TabType = 'library' | 'search' | 'albums' | 'settings';
@@ -86,11 +87,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   return (
                     <div key="center-add-orb" className="relative flex flex-col items-center justify-center h-full">
                       {/* Packwise Elevated Center Add Orb */}
-                      <button
+                      <motion.button
                         type="button"
                         onClick={onOpenUpload}
+                        whileTap={{ scale: 0.9 }}
+                        transition={{ type: 'spring', stiffness: 450, damping: 28 }}
                         aria-label="Upload Screenshot"
-                        className="absolute -top-5 flex items-center justify-center cursor-pointer focus:outline-none active:scale-90 transition-transform duration-200"
+                        className="absolute -top-5 flex items-center justify-center cursor-pointer focus:outline-none"
                         style={{ WebkitTapHighlightColor: 'transparent' }}
                       >
                         {/* Outer Frosted Halo Ring */}
@@ -100,7 +103,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                             <Plus className="h-5 w-5 stroke-[2.8]" />
                           </div>
                         </div>
-                      </button>
+                      </motion.button>
                       <span className="mt-8 text-[9.5px] font-bold text-[#4A5D78] uppercase tracking-wider leading-none">
                         Add
                       </span>
@@ -116,9 +119,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     key={`${item.key}-${label}-${idx}`}
                     type="button"
                     onClick={() => onSelectTab(item.key, item.category)}
-                    className="relative flex flex-col items-center justify-center h-full w-full cursor-pointer focus:outline-none transition-all duration-200 active:scale-95 py-1"
+                    className="relative flex flex-col items-center justify-center h-full w-full cursor-pointer focus:outline-none transition-transform duration-150 ease-out active:scale-95 py-1"
                     style={{ WebkitTapHighlightColor: 'transparent' }}
                   >
+                    {active && (
+                      <motion.span
+                        layoutId="recallBottomNavActivePill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="pointer-events-none absolute inset-x-1.5 inset-y-1.5 rounded-[22px] bg-[#3478F6]/[0.09] border border-[#3478F6]/15"
+                      />
+                    )}
                     {/* Plumpy Liquid Glass Icon Pod (Expo Style) */}
                     <div className="relative z-10 flex items-center justify-center">
                       {active ? (

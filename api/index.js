@@ -19256,14 +19256,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto11.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash2 = crypto12.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash2 + '"';
     }
@@ -22770,17 +22770,17 @@ var require_dist3 = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports) {
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto11.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto12.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(input, secret) {
       if ("string" != typeof input) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input.slice(0, input.lastIndexOf(".")), expectedInput = exports.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input);
-      return expectedBuffer.length === inputBuffer.length && crypto11.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto12.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -24215,10 +24215,10 @@ var require_lib3 = __commonJS({
       function isString(s) {
         return typeof s === "string" || s instanceof String;
       }
-      function isOriginAllowed(origin, allowedOrigin) {
+      function isOriginAllowed2(origin, allowedOrigin) {
         if (Array.isArray(allowedOrigin)) {
           for (var i = 0; i < allowedOrigin.length; ++i) {
-            if (isOriginAllowed(origin, allowedOrigin[i])) {
+            if (isOriginAllowed2(origin, allowedOrigin[i])) {
               return true;
             }
           }
@@ -24248,7 +24248,7 @@ var require_lib3 = __commonJS({
             value: "Origin"
           }]);
         } else {
-          isAllowed = isOriginAllowed(requestOrigin, options.origin);
+          isAllowed = isOriginAllowed2(requestOrigin, options.origin);
           headers.push([{
             key: "Access-Control-Allow-Origin",
             value: isAllowed ? requestOrigin : false
@@ -28897,14 +28897,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports, module) {
     var Buffer2 = require_safe_buffer().Buffer;
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util3 = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto11.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto12.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -28994,17 +28994,17 @@ var require_jwa = __commonJS({
       return function sign2(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto11.createHmac("sha" + bits, secret);
+        var hmac = crypto12.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto11 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual = "timingSafeEqual" in crypto12 ? function timingSafeEqual2(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto11.timingSafeEqual(a, b);
+      return crypto12.timingSafeEqual(a, b);
     } : function timingSafeEqual2(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -29021,7 +29021,7 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto11.createSign("RSA-SHA" + bits);
+        var signer = crypto12.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -29031,7 +29031,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto11.createVerify("RSA-SHA" + bits);
+        var verifier = crypto12.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -29040,11 +29040,11 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto11.createSign("RSA-SHA" + bits);
+        var signer = crypto12.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto11.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto11.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -29054,12 +29054,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto11.createVerify("RSA-SHA" + bits);
+        var verifier = crypto12.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto11.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto11.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -29358,9 +29358,9 @@ var require_jws = __commonJS({
 var require_decode = __commonJS({
   "node_modules/jsonwebtoken/decode.js"(exports, module) {
     var jws = require_jws();
-    module.exports = function(jwt4, options) {
+    module.exports = function(jwt3, options) {
       options = options || {};
-      var decoded = jws.decode(jwt4, options);
+      var decoded = jws.decode(jwt3, options);
       if (!decoded) {
         return null;
       }
@@ -45843,7 +45843,7 @@ var require_disk = __commonJS({
     var fs10 = __require("fs");
     var os4 = __require("os");
     var path8 = __require("path");
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     var pipeline3 = __require("stream").pipeline;
     var MulterError = require_multer_error();
     var openStreams = /* @__PURE__ */ new WeakMap();
@@ -45855,7 +45855,7 @@ var require_disk = __commonJS({
       if (flush.onClosed) flush.onClosed();
     }
     function getFilename(req, file, cb) {
-      crypto11.randomBytes(16, function(err, raw) {
+      crypto12.randomBytes(16, function(err, raw) {
         cb(err, err ? void 0 : raw.toString("hex"));
       });
     }
@@ -55255,7 +55255,7 @@ var require_form_data = __commonJS({
     var parseUrl = __require("url").parse;
     var fs10 = __require("fs");
     var Stream3 = __require("stream").Stream;
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     var mime = require_mime_types3();
     var asynckit = require_asynckit();
     var setToStringTag = require_es_set_tostringtag();
@@ -55464,7 +55464,7 @@ var require_form_data = __commonJS({
       return Buffer.concat([dataBuffer, Buffer.from(this._lastBoundary())]);
     };
     FormData2.prototype._generateBoundary = function() {
-      this._boundary = "--------------------------" + crypto11.randomBytes(12).toString("hex");
+      this._boundary = "--------------------------" + crypto12.randomBytes(12).toString("hex");
     };
     FormData2.prototype.getLengthSync = function() {
       var knownLength = this._overheadLength + this._valueLength;
@@ -56554,7 +56554,7 @@ var require_axios = __commonJS({
   "node_modules/axios/dist/node/axios.cjs"(exports, module) {
     "use strict";
     var FormData$1 = require_form_data();
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     var url = __require("url");
     var HttpsProxyAgent = require_dist5();
     var http2 = __require("http");
@@ -58102,7 +58102,7 @@ var require_axios = __commonJS({
         length
       } = alphabet;
       const randomValues = new Uint32Array(size);
-      crypto11.randomFillSync(randomValues);
+      crypto12.randomFillSync(randomValues);
       for (let i = 0; i < size; i++) {
         str += alphabet[randomValues[i] % length];
       }
@@ -58638,9 +58638,9 @@ var require_axios = __commonJS({
           let bytesLeft;
           let passed = 0;
           if (maxRate) {
-            const now2 = Date.now();
-            if (!internals.ts || (passed = now2 - internals.ts) >= timeWindow) {
-              internals.ts = now2;
+            const now = Date.now();
+            if (!internals.ts || (passed = now - internals.ts) >= timeWindow) {
+              internals.ts = now;
               bytesLeft = bytesThreshold - internals.bytes;
               internals.bytes = bytesLeft < 0 ? -bytesLeft : 0;
               passed = 0;
@@ -59232,13 +59232,13 @@ var require_axios = __commonJS({
       let firstSampleTS;
       min = min !== void 0 ? min : 1e3;
       return function push(chunkLength) {
-        const now2 = Date.now();
+        const now = Date.now();
         const startedAt = timestamps[tail];
         if (!firstSampleTS) {
-          firstSampleTS = now2;
+          firstSampleTS = now;
         }
         bytes[head] = chunkLength;
-        timestamps[head] = now2;
+        timestamps[head] = now;
         let i = tail;
         let bytesCount = 0;
         while (i !== head) {
@@ -59249,10 +59249,10 @@ var require_axios = __commonJS({
         if (head === tail) {
           tail = (tail + 1) % samplesCount;
         }
-        if (now2 - firstSampleTS < min) {
+        if (now - firstSampleTS < min) {
           return;
         }
-        const passed = startedAt && now2 - startedAt;
+        const passed = startedAt && now - startedAt;
         return passed ? Math.round(bytesCount * 1e3 / passed) : void 0;
       };
     }
@@ -59261,8 +59261,8 @@ var require_axios = __commonJS({
       let threshold = 1e3 / freq;
       let lastArgs;
       let timer;
-      const invoke = (args, now2 = Date.now()) => {
-        timestamp = now2;
+      const invoke = (args, now = Date.now()) => {
+        timestamp = now;
         lastArgs = null;
         if (timer) {
           clearTimeout(timer);
@@ -59271,10 +59271,10 @@ var require_axios = __commonJS({
         fn(...args);
       };
       const throttled = (...args) => {
-        const now2 = Date.now();
-        const passed = now2 - timestamp;
+        const now = Date.now();
+        const passed = now - timestamp;
         if (passed >= threshold) {
-          invoke(args, now2);
+          invoke(args, now);
         } else {
           lastArgs = args;
           if (!timer) {
@@ -60947,8 +60947,8 @@ var require_axios = __commonJS({
           request.send(requestData || null);
         };
         if (xsrfCookieName) {
-          const now2 = typeof performance !== "undefined" && utils$1.isFunction(performance.now) ? () => performance.now() : Date.now;
-          const deadline = request.timeout > 0 ? now2() + Number(request.timeout) : void 0;
+          const now = typeof performance !== "undefined" && utils$1.isFunction(performance.now) ? () => performance.now() : Date.now;
+          const deadline = request.timeout > 0 ? now() + Number(request.timeout) : void 0;
           const abortOnTimeout = () => {
             if (!request) return;
             const xhr = request;
@@ -60957,7 +60957,7 @@ var require_axios = __commonJS({
           };
           if (deadline !== void 0) {
             const scheduleTimeout = () => {
-              const remaining = deadline - now2();
+              const remaining = deadline - now();
               if (remaining > 0) {
                 timeoutId = setTimeout(scheduleTimeout, Math.min(remaining, 2147483647));
               } else {
@@ -60968,7 +60968,7 @@ var require_axios = __commonJS({
           }
           cookies.readAsync(xsrfCookieName).then((value) => {
             if (!request) return;
-            if (deadline !== void 0 && now2() >= deadline) {
+            if (deadline !== void 0 && now() >= deadline) {
               abortOnTimeout();
               return;
             }
@@ -61200,12 +61200,12 @@ var require_axios = __commonJS({
         if (utils$1.isFunction(platform.generateString)) {
           boundary = "axios-" + platform.generateString(36, "0123456789abcdef");
         } else {
-          const crypto12 = utils$1.global.crypto;
-          if (!crypto12 || !utils$1.isFunction(crypto12.getRandomValues)) {
+          const crypto13 = utils$1.global.crypto;
+          if (!crypto13 || !utils$1.isFunction(crypto13.getRandomValues)) {
             throw new AxiosError("Random byte generation is not supported", AxiosError.ERR_NOT_SUPPORT);
           }
           const random = new Uint8Array(18);
-          crypto12.getRandomValues(random);
+          crypto13.getRandomValues(random);
           boundary = "axios-" + Array.from(random, (value) => ("0" + value.toString(16)).slice(-2)).join("");
         }
       }
@@ -61718,8 +61718,8 @@ var require_axios = __commonJS({
     function resolveClock() {
       return typeof performance !== "undefined" && utils$1.isFunction(performance.now) ? () => performance.now() : Date.now;
     }
-    function elapsedSince(now2, start) {
-      return Math.max(0, Math.round(now2() - start));
+    function elapsedSince(now, start) {
+      return Math.max(0, Math.round(now() - start));
     }
     function dispatchRequest(_config) {
       const config = utils$1.toSafeFlatObject(_config);
@@ -61730,11 +61730,11 @@ var require_axios = __commonJS({
         config.headers.setContentType("application/x-www-form-urlencoded", false);
       }
       const adapter = adapters.getAdapter(config.adapter || defaults.adapter, config);
-      const now2 = resolveClock();
-      const start = now2();
+      const now = resolveClock();
+      const start = now();
       return adapter(config).then(function onAdapterResolution(response) {
         throwIfCancellationRequested(config);
-        response.duration = elapsedSince(now2, start);
+        response.duration = elapsedSince(now, start);
         config.response = response;
         try {
           response.data = transformData.call(config, config.transformResponse, response);
@@ -61747,7 +61747,7 @@ var require_axios = __commonJS({
         if (!isCancel(reason)) {
           throwIfCancellationRequested(config);
           if (reason && reason.response) {
-            reason.response.duration = elapsedSince(now2, start);
+            reason.response.duration = elapsedSince(now, start);
             config.response = reason.response;
             try {
               reason.response.data = transformData.call(config, config.transformResponse, reason.response);
@@ -62292,7 +62292,7 @@ var require_razorpay_utils = __commonJS({
         return o2 && "function" == typeof Symbol && o2.constructor === Symbol && o2 !== Symbol.prototype ? "symbol" : typeof o2;
       }, _typeof(o);
     }
-    var crypto11 = __require("crypto");
+    var crypto12 = __require("crypto");
     function getDateInSecs(date) {
       return +new Date(date) / 1e3;
     }
@@ -62329,12 +62329,12 @@ var require_razorpay_utils = __commonJS({
       return new Error("\n".concat(summary, "\n") + "Expected(".concat(_typeof(expectedVal), ")\n").concat(prettify(expectedVal), "\n\n") + "Got(".concat(_typeof(gotVal), ")\n").concat(prettify(gotVal)));
     }
     function validateWebhookSignature(body, signature, secret) {
-      var crypto12 = __require("crypto");
+      var crypto13 = __require("crypto");
       if (!isDefined(body) || !isDefined(signature) || !isDefined(secret)) {
         throw Error("Invalid Parameters: Please give request body,signature sent in X-Razorpay-Signature header and webhook secret from dashboard as parameters");
       }
       body = body.toString();
-      var expectedSignature = crypto12.createHmac("sha256", secret).update(body).digest("hex");
+      var expectedSignature = crypto13.createHmac("sha256", secret).update(body).digest("hex");
       return expectedSignature === signature;
     }
     function validatePaymentVerification() {
@@ -62370,8 +62370,8 @@ var require_razorpay_utils = __commonJS({
     function encrypt(dataToEncrypt, secret) {
       try {
         var keyBytes = Buffer.from(secret.slice(0, 16), "utf8");
-        var iv = crypto11.randomBytes(12);
-        var cipher = crypto11.createCipheriv("aes-128-gcm", keyBytes, iv);
+        var iv = crypto12.randomBytes(12);
+        var cipher = crypto12.createCipheriv("aes-128-gcm", keyBytes, iv);
         var encryptedData = cipher.update(dataToEncrypt, "utf8");
         encryptedData = Buffer.concat([encryptedData, cipher["final"]()]);
         var authTag = cipher.getAuthTag();
@@ -68041,7 +68041,7 @@ var WsClient = class extends Client {
   // An allocator of SQL text ids.
   #sqlIdAlloc;
   /** @private */
-  constructor(socket, jwt4) {
+  constructor(socket, jwt3) {
     super();
     this.#socket = socket;
     this.#openCallbacks = [];
@@ -68060,7 +68060,7 @@ var WsClient = class extends Client {
     this.#socket.addEventListener("close", (event) => this.#onSocketClose(event));
     this.#socket.addEventListener("error", (event) => this.#onSocketError(event));
     this.#socket.addEventListener("message", (event) => this.#onSocketMessage(event));
-    this.#send({ type: "hello", jwt: jwt4 });
+    this.#send({ type: "hello", jwt: jwt3 });
   }
   // Send (or enqueue to send) a message to the server.
   #send(msg) {
@@ -68745,11 +68745,11 @@ var HttpStream = class extends Stream {
   #closed;
   #sqlIdAlloc;
   /** @private */
-  constructor(client, baseUrl, jwt4, customFetch, remoteEncryptionKey) {
+  constructor(client, baseUrl, jwt3, customFetch, remoteEncryptionKey) {
     super(client.intMode);
     this.#client = client;
     this.#baseUrl = baseUrl.toString();
-    this.#jwt = jwt4;
+    this.#jwt = jwt3;
     this.#fetch = customFetch;
     this.#remoteEncryptionKey = remoteEncryptionKey;
     this.#baton = void 0;
@@ -69105,10 +69105,10 @@ var HttpClient = class extends Client {
   /** @private */
   _endpoint;
   /** @private */
-  constructor(url, jwt4, customFetch, remoteEncryptionKey, protocolVersion = 2) {
+  constructor(url, jwt3, customFetch, remoteEncryptionKey, protocolVersion = 2) {
     super();
     this.#url = url;
-    this.#jwt = jwt4;
+    this.#jwt = jwt3;
     this.#fetch = customFetch ?? globalThis.fetch;
     this.#remoteEncryptionKey = remoteEncryptionKey;
     this.#closed = void 0;
@@ -69185,7 +69185,7 @@ async function findEndpoint(customFetch, clientUrl) {
 }
 
 // node_modules/@libsql/hrana-client/lib-esm/index.js
-function openWs(url, jwt4, protocolVersion = 2) {
+function openWs(url, jwt3, protocolVersion = 2) {
   if (typeof import_websocket.default === "undefined") {
     throw new WebSocketUnsupportedError("WebSockets are not supported in this environment");
   }
@@ -69196,10 +69196,10 @@ function openWs(url, jwt4, protocolVersion = 2) {
     subprotocols = Array.from(subprotocolsV2.keys());
   }
   const socket = new import_websocket.default(url, subprotocols);
-  return new WsClient(socket, jwt4);
+  return new WsClient(socket, jwt3);
 }
-function openHttp(url, jwt4, customFetch, remoteEncryptionKey, protocolVersion = 2) {
-  return new HttpClient(url instanceof URL ? url : new URL(url), jwt4, customFetch, remoteEncryptionKey, protocolVersion);
+function openHttp(url, jwt3, customFetch, remoteEncryptionKey, protocolVersion = 2) {
+  return new HttpClient(url instanceof URL ? url : new URL(url), jwt3, customFetch, remoteEncryptionKey, protocolVersion);
 }
 
 // node_modules/@libsql/client/lib-esm/hrana.js
@@ -69714,8 +69714,8 @@ var WsClient2 = class {
     if (this.closed) {
       throw new LibsqlError("The client is closed", "CLIENT_CLOSED");
     }
-    const now2 = /* @__PURE__ */ new Date();
-    const ageMillis = now2.valueOf() - this.#connState.openTime.valueOf();
+    const now = /* @__PURE__ */ new Date();
+    const ageMillis = now.valueOf() - this.#connState.openTime.valueOf();
     if (ageMillis > maxConnAgeMillis && this.#futureConnState === void 0) {
       const futureConnState = this.#openConn();
       this.#futureConnState = futureConnState;
@@ -70088,7 +70088,7 @@ function getLocalDb() {
     }
     const DB_PATH = path.join(DB_DIR, "recall.db");
     localDb = new DatabaseSync(DB_PATH);
-    localDb.exec("PRAGMA foreign_keys = OFF;");
+    localDb.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = OFF;");
     return localDb;
   } catch (err) {
     console.warn("Local SQLite unavailable or failed to initialize:", err);
@@ -70181,6 +70181,8 @@ var SCHEMA_DDL = `
     is_verified INTEGER DEFAULT 1,
     otp_code TEXT,
     otp_expires TEXT,
+    otp_attempts INTEGER DEFAULT 0,
+    otp_locked_until TEXT,
     subscription_tier TEXT DEFAULT 'free',
     subscription_status TEXT DEFAULT 'active',
     subscription_plan TEXT DEFAULT 'free',
@@ -70332,6 +70334,8 @@ async function initDatabase() {
     "ALTER TABLE users ADD COLUMN next_billing_at TEXT",
     "ALTER TABLE users ADD COLUMN ai_queries_today INTEGER DEFAULT 0",
     "ALTER TABLE users ADD COLUMN ai_queries_reset_at TEXT",
+    "ALTER TABLE users ADD COLUMN otp_attempts INTEGER DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN otp_locked_until TEXT",
     "ALTER TABLE subscriptions ADD COLUMN mandate_id TEXT",
     "ALTER TABLE subscriptions ADD COLUMN razorpay_subscription_id TEXT",
     "ALTER TABLE subscriptions ADD COLUMN trial_start TEXT",
@@ -72944,7 +72948,7 @@ async function processScreenshotDirectly(screenshotId, userId, storageKey, mimeT
     embedding = await generateTextEmbedding(textForEmbedding);
   } catch {
   }
-  const now2 = (/* @__PURE__ */ new Date()).toISOString();
+  const now = (/* @__PURE__ */ new Date()).toISOString();
   try {
     await db.prepare("DELETE FROM extracted_messages WHERE screenshot_id = ?").run(screenshotId);
     await db.prepare("DELETE FROM game_results WHERE screenshot_id = ?").run(screenshotId);
@@ -72970,7 +72974,7 @@ async function processScreenshotDirectly(screenshotId, userId, storageKey, mimeT
     analysis.visual_description,
     JSON.stringify(embedding),
     JSON.stringify(analysis.tags),
-    now2,
+    now,
     screenshotId,
     userId
   );
@@ -73101,8 +73105,8 @@ async function executeJob(job) {
 
 // server/services/autopayService.ts
 async function processRecurringDeductions() {
-  const now2 = /* @__PURE__ */ new Date();
-  const nowIso = now2.toISOString();
+  const now = /* @__PURE__ */ new Date();
+  const nowIso = now.toISOString();
   const results = {
     processed: 0,
     deductions: []
@@ -73121,7 +73125,7 @@ async function processRecurringDeductions() {
         const plan = user.subscription_plan === "pro_annual" ? "pro_annual" : "pro_monthly";
         const amount = plan === "pro_annual" ? 700 : 77;
         const durationDays = plan === "pro_annual" ? 365 : 30;
-        const nextBilling = new Date(now2.getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
+        const nextBilling = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
         const invoiceId = `inv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
         const subId = user.autopay_mandate_id || `sub_${user.id}`;
         const paymentMethod = user.autopay_method || (user.autopay_vpa ? `UPI Autopay (${user.autopay_vpa})` : "Card e-Mandate");
@@ -74894,17 +74898,113 @@ var bcryptjs_default = {
 
 // server/routes/authRoutes.ts
 var import_jsonwebtoken2 = __toESM(require_jsonwebtoken(), 1);
-import crypto9 from "crypto";
+import crypto10 from "crypto";
 
 // server/middleware/auth.ts
 var import_jsonwebtoken = __toESM(require_jsonwebtoken(), 1);
-var JWT_SECRET = process.env.JWT_SECRET || "recall_super_secret_jwt_key_2026_dev";
+
+// server/config/security.ts
+import crypto2 from "node:crypto";
+var DEV_FALLBACK_JWT_SECRET = crypto2.randomBytes(32).toString("hex");
+function getJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (secret && secret.trim().length >= 16) {
+    return secret.trim();
+  }
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    throw new Error("FATAL: JWT_SECRET environment variable must be set (min 16 chars) in production.");
+  }
+  return secret?.trim() || DEV_FALLBACK_JWT_SECRET;
+}
+function hashOtp(otp) {
+  return crypto2.createHash("sha256").update(String(otp).trim()).digest("hex");
+}
+function verifyOtpHash(candidateOtp, storedHashOrPlain) {
+  if (!candidateOtp || !storedHashOrPlain) return false;
+  const candidateHash = hashOtp(candidateOtp);
+  if (/^[a-f0-9]{64}$/i.test(storedHashOrPlain)) {
+    const a2 = Buffer.from(candidateHash, "utf8");
+    const b2 = Buffer.from(storedHashOrPlain.toLowerCase(), "utf8");
+    return a2.length === b2.length && crypto2.timingSafeEqual(a2, b2);
+  }
+  const a = Buffer.from(String(candidateOtp).trim(), "utf8");
+  const b = Buffer.from(storedHashOrPlain, "utf8");
+  return a.length === b.length && crypto2.timingSafeEqual(a, b);
+}
+function safeEqualHex(a, b) {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(String(a), "utf8");
+  const bufB = Buffer.from(String(b), "utf8");
+  return bufA.length === bufB.length && crypto2.timingSafeEqual(bufA, bufB);
+}
+function getAllowedOrigins() {
+  return [
+    "https://recall-pro.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost",
+    "https://localhost",
+    "capacitor://localhost",
+    "ionic://localhost",
+    process.env.FRONTEND_URL
+  ].filter((o) => Boolean(o && o.trim()));
+}
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  if (process.env.NODE_ENV === "development") return true;
+  const allowed = getAllowedOrigins();
+  if (allowed.includes(origin)) return true;
+  if (/^https:\/\/recall-pro(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  return false;
+}
+function securityHeaders(_req, res, next) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.removeHeader("X-Powered-By");
+  next();
+}
+function createRateLimiter(options) {
+  const buckets = /* @__PURE__ */ new Map();
+  return (req, res, next) => {
+    const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip || req.socket?.remoteAddress || "unknown";
+    const key = `${options.keyPrefix || "rl"}:${ip}`;
+    const now = Date.now();
+    if (buckets.size > 5e3) {
+      for (const [k, v] of buckets.entries()) {
+        if (now > v.resetAt) buckets.delete(k);
+      }
+    }
+    const bucket = buckets.get(key);
+    if (!bucket || now > bucket.resetAt) {
+      buckets.set(key, { count: 1, resetAt: now + options.windowMs });
+      res.setHeader("X-RateLimit-Limit", String(options.max));
+      res.setHeader("X-RateLimit-Remaining", String(options.max - 1));
+      next();
+      return;
+    }
+    if (bucket.count >= options.max) {
+      const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1e3));
+      res.setHeader("Retry-After", String(retryAfterSec));
+      res.status(429).json({ error: options.message });
+      return;
+    }
+    bucket.count += 1;
+    res.setHeader("X-RateLimit-Limit", String(options.max));
+    res.setHeader("X-RateLimit-Remaining", String(Math.max(0, options.max - bucket.count)));
+    next();
+  };
+}
+
+// server/middleware/auth.ts
 async function authMiddleware(req, res, next) {
   let token;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
     token = authHeader.substring(7);
-  } else if (req.query && typeof req.query.token === "string") {
+  } else if (req.method === "GET" && req.baseUrl.endsWith("/screenshots") && req.path.startsWith("/image/") && req.query && typeof req.query.token === "string") {
     token = req.query.token;
   }
   if (!token) {
@@ -74912,52 +75012,52 @@ async function authMiddleware(req, res, next) {
     return;
   }
   try {
-    const decoded = import_jsonwebtoken.default.verify(token, JWT_SECRET);
+    const decoded = import_jsonwebtoken.default.verify(token, getJwtSecret());
+    if (!decoded?.id) {
+      res.status(401).json({ error: "Unauthorized: Invalid token payload" });
+      return;
+    }
     req.user = decoded;
-    if (decoded?.id) {
-      try {
-        const checkUser = db.prepare("SELECT id, email FROM users WHERE id = ?");
-        const userExists = await checkUser.get(decoded.id);
-        if (!userExists) {
-          if (decoded.email) {
-            const checkEmail = db.prepare("SELECT id FROM users WHERE email = ?");
-            const existingByEmail = await checkEmail.get(decoded.email);
-            if (existingByEmail) {
-              try {
-                await db.prepare("UPDATE screenshots SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
-                await db.prepare("UPDATE extracted_messages SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
-                await db.prepare("UPDATE game_results SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
-              } catch {
-              }
-              await db.prepare("UPDATE users SET id = ?, name = COALESCE(?, name) WHERE email = ?").run(decoded.id, decoded.name || null, decoded.email);
-            } else {
-              const insertUser = db.prepare(`
-                INSERT OR REPLACE INTO users (id, email, password_hash, name, is_verified, created_at)
-                VALUES (?, ?, '', ?, 1, ?)
-              `);
-              await insertUser.run(
-                decoded.id,
-                decoded.email,
-                decoded.name || "Recall User",
-                (/* @__PURE__ */ new Date()).toISOString()
-              );
+    try {
+      const checkUser = db.prepare("SELECT id, email FROM users WHERE id = ?");
+      const userExists = await checkUser.get(decoded.id);
+      if (!userExists) {
+        if (decoded.email) {
+          const checkEmail = db.prepare("SELECT id FROM users WHERE email = ?");
+          const existingByEmail = await checkEmail.get(decoded.email.toLowerCase().trim());
+          if (existingByEmail) {
+            try {
+              await db.prepare("UPDATE screenshots SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
+              await db.prepare("UPDATE extracted_messages SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
+              await db.prepare("UPDATE game_results SET user_id = ? WHERE user_id = ?").run(decoded.id, existingByEmail.id);
+            } catch {
             }
+            await db.prepare("UPDATE users SET id = ?, name = COALESCE(?, name) WHERE email = ?").run(decoded.id, decoded.name || null, decoded.email.toLowerCase().trim());
           } else {
-            const insertUser = db.prepare(`
-              INSERT OR REPLACE INTO users (id, email, password_hash, name, is_verified, created_at)
+            await db.prepare(`
+              INSERT OR IGNORE INTO users (id, email, password_hash, name, is_verified, created_at)
               VALUES (?, ?, '', ?, 1, ?)
-            `);
-            await insertUser.run(
+            `).run(
               decoded.id,
-              `${decoded.id}@recall.local`,
+              decoded.email.toLowerCase().trim(),
               decoded.name || "Recall User",
               (/* @__PURE__ */ new Date()).toISOString()
             );
           }
+        } else {
+          await db.prepare(`
+            INSERT OR IGNORE INTO users (id, email, password_hash, name, is_verified, created_at)
+            VALUES (?, ?, '', ?, 1, ?)
+          `).run(
+            decoded.id,
+            `${decoded.id}@recall.local`,
+            decoded.name || "Recall User",
+            (/* @__PURE__ */ new Date()).toISOString()
+          );
         }
-      } catch (dbErr) {
-        console.warn("Could not ensure user record in DB:", dbErr);
       }
+    } catch (dbErr) {
+      console.warn("Could not ensure user record in DB:", dbErr);
     }
     next();
   } catch (err) {
@@ -75970,11 +76070,11 @@ var resolveHostname = (options, callback) => {
   let cached;
   if (dnsCache.has(options.host)) {
     cached = dnsCache.get(options.host);
-    const now2 = Date.now();
-    if (now2 - lastCacheCleanup > CACHE_CLEANUP_INTERVAL) {
-      lastCacheCleanup = now2;
+    const now = Date.now();
+    if (now - lastCacheCleanup > CACHE_CLEANUP_INTERVAL) {
+      lastCacheCleanup = now;
       for (const [host2, entry] of dnsCache.entries()) {
-        if (entry.expires && entry.expires < now2) {
+        if (entry.expires && entry.expires < now) {
           dnsCache.delete(host2);
         }
       }
@@ -75984,7 +76084,7 @@ var resolveHostname = (options, callback) => {
         keys.forEach((key) => dnsCache.delete(key));
       }
     }
-    if (!cached.expires || cached.expires >= now2) {
+    if (!cached.expires || cached.expires >= now) {
       return callback(null, formatDNSValue(cached.value, {
         servername,
         cached: true
@@ -78548,7 +78648,7 @@ function detectExtension(mimeType) {
 }
 
 // node_modules/nodemailer/dist/esm/mime-node/index.js
-import crypto2 from "node:crypto";
+import crypto3 from "node:crypto";
 import fs5 from "node:fs";
 import { PassThrough as PassThrough2, finished as finished2, pipeline } from "node:stream";
 import urlModule from "node:url";
@@ -80281,7 +80381,7 @@ var MimeNode = class _MimeNode {
   constructor(contentType, options) {
     this.nodeCounter = 0;
     options = options || {};
-    this.baseBoundary = _stripBoundaryControls(options.baseBoundary || crypto2.randomBytes(8).toString("hex"));
+    this.baseBoundary = _stripBoundaryControls(options.baseBoundary || crypto3.randomBytes(8).toString("hex"));
     this.boundaryPrefix = _stripBoundaryControls(options.boundaryPrefix || "--_NmP");
     this.disableFileAccess = !!options.disableFileAccess;
     this.disableUrlAccess = !!options.disableUrlAccess;
@@ -81458,8 +81558,8 @@ var MimeNode = class _MimeNode {
   _generateMessageId() {
     return "<" + [2, 2, 2, 6].reduce(
       // crux to generate UUID-like random strings
-      (prev, len) => prev + "-" + crypto2.randomBytes(len).toString("hex"),
-      crypto2.randomBytes(4).toString("hex")
+      (prev, len) => prev + "-" + crypto3.randomBytes(len).toString("hex"),
+      crypto3.randomBytes(4).toString("hex")
     ) + "@" + // try to use the domain of the FROM address or fallback to server hostname
     (this.getEnvelope().from || this.hostname || "localhost").split("@").pop() + ">";
   }
@@ -82147,7 +82247,7 @@ var message_parser_default = MessageParser;
 
 // node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
 import { Transform as Transform7 } from "node:stream";
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 var CHAR_CR = 13;
 var CHAR_LF = 10;
 var CHAR_SPACE = 32;
@@ -82158,7 +82258,7 @@ var RelaxedBody = class extends Transform7 {
   constructor(options) {
     super();
     options = options || {};
-    this.bodyHash = crypto3.createHash(options.hashAlgo || "sha256");
+    this.bodyHash = crypto4.createHash(options.hashAlgo || "sha256");
     this.byteLength = 0;
     this.debug = options.debug;
     this._debugBody = options.debug ? [] : false;
@@ -82268,7 +82368,7 @@ var RelaxedBody = class extends Transform7 {
 var relaxed_body_default = RelaxedBody;
 
 // node_modules/nodemailer/dist/esm/dkim/sign.js
-import crypto4 from "node:crypto";
+import crypto5 from "node:crypto";
 function unsupportedHashAlgoError(hashAlgo) {
   const err = new Error('Unsupported DKIM hash algorithm "' + hashAlgo + '"');
   err.code = ECONFIG;
@@ -82283,7 +82383,7 @@ function sign(headers, hashAlgo, bodyHash, options) {
   canonicalizedHeaderData.headers += "dkim-signature:" + relaxedHeaderLine(dkimHeader);
   let signer;
   try {
-    signer = crypto4.createSign(("rsa-" + hashAlgo).toUpperCase());
+    signer = crypto5.createSign(("rsa-" + hashAlgo).toUpperCase());
   } catch (_E) {
     throw unsupportedHashAlgoError(hashAlgo);
   }
@@ -82350,7 +82450,7 @@ function relaxedHeaderLine(line) {
 import { PassThrough as PassThrough3 } from "node:stream";
 import fs6 from "node:fs";
 import path4 from "node:path";
-import crypto5 from "node:crypto";
+import crypto6 from "node:crypto";
 var DKIM_ALGO = "sha256";
 var MAX_MESSAGE_SIZE = 10 * 1024 * 1024;
 var DKIMSigner = class {
@@ -82363,7 +82463,7 @@ var DKIMSigner = class {
     this.chunks = [];
     this.chunklen = 0;
     this.readPos = 0;
-    this.cachePath = this.cacheDir ? path4.join(this.cacheDir, "message." + Date.now() + "-" + crypto5.randomBytes(14).toString("hex")) : false;
+    this.cachePath = this.cacheDir ? path4.join(this.cacheDir, "message." + Date.now() + "-" + crypto6.randomBytes(14).toString("hex")) : false;
     this.cache = false;
     this.headers = false;
     this.bodyHash = false;
@@ -82973,7 +83073,7 @@ var MailMessage = class {
 // node_modules/nodemailer/dist/esm/mailer/index.js
 import net6 from "node:net";
 import dns2 from "node:dns";
-import crypto6 from "node:crypto";
+import crypto7 from "node:crypto";
 var DEFAULT_MAX_RECIPIENTS = 1e5;
 var Mail = class extends EventEmitter {
   constructor(transporter, options, defaults) {
@@ -83291,7 +83391,7 @@ var Mail = class extends EventEmitter {
       }
       let cidCounter = 0;
       html = (html || "").toString().replace(/(<img\b[^<>]{0,1024} src\s{0,20}=[\s"']{0,20})(data:([^;"'<>\s]{1,255});[^"'>\s]+)/gi, (match, prefix, dataUri, mimeType) => {
-        const cid = crypto6.randomBytes(10).toString("hex") + "@localhost";
+        const cid = crypto7.randomBytes(10).toString("hex") + "@localhost";
         if (!mail.data.attachments) {
           mail.data.attachments = [];
         }
@@ -83326,7 +83426,7 @@ import { EventEmitter as EventEmitter2 } from "node:events";
 import net7 from "node:net";
 import tls2 from "node:tls";
 import os3 from "node:os";
-import crypto7 from "node:crypto";
+import crypto8 from "node:crypto";
 
 // node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
 import { Transform as Transform8 } from "node:stream";
@@ -83491,7 +83591,7 @@ function maskAuthCommand(cmd) {
 var SMTPConnection = class extends EventEmitter2 {
   constructor(options) {
     super(options);
-    this.id = crypto7.randomBytes(8).toString("base64").replace(/\W/g, "");
+    this.id = crypto8.randomBytes(8).toString("base64").replace(/\W/g, "");
     this.stage = "init";
     this.options = options || {};
     if (this.options.requireTLS && (this.options.ignoreTLS || this.options.opportunisticTLS)) {
@@ -84839,7 +84939,7 @@ var SMTPConnection = class extends EventEmitter2 {
       return callback(this._formatError("Invalid login sequence while waiting for server challenge string", "EAUTH", str, "AUTH CRAM-MD5"));
     }
     const base64decoded = Buffer.from(challengeMatch[1], "base64").toString("ascii");
-    const hmacMD5 = crypto7.createHmac("md5", this._auth.credentials.pass);
+    const hmacMD5 = crypto8.createHmac("md5", this._auth.credentials.pass);
     hmacMD5.update(base64decoded);
     const prepended = this._auth.credentials.user + " " + hmacMD5.digest("hex");
     this._responseActions.push((str2) => {
@@ -85173,7 +85273,7 @@ var smtp_connection_default = SMTPConnection;
 
 // node_modules/nodemailer/dist/esm/xoauth2/index.js
 import { Stream as Stream2 } from "node:stream";
-import crypto8 from "node:crypto";
+import crypto9 from "node:crypto";
 var XOAuth2 = class extends Stream2 {
   constructor(options, logger) {
     super();
@@ -85496,7 +85596,7 @@ var XOAuth2 = class extends Stream2 {
    */
   jwtSignRS256(payload) {
     const signedPayload = ['{"alg":"RS256","typ":"JWT"}', JSON.stringify(payload)].map((val) => this.toBase64URL(val)).join(".");
-    const signature = crypto8.createSign("RSA-SHA256").update(signedPayload).sign(this.options.privateKey);
+    const signature = crypto9.createSign("RSA-SHA256").update(signedPayload).sign(this.options.privateKey);
     return signedPayload + "." + this.toBase64URL(signature);
   }
 };
@@ -86869,17 +86969,17 @@ var SMTPPool = class extends EventEmitter4 {
     if (!this._rateLimit.limit) {
       return callback();
     }
-    const now2 = Date.now();
+    const now = Date.now();
     if (this._rateLimit.counter < this._rateLimit.limit) {
       return callback();
     }
     this._rateLimit.waiting.push(callback);
-    if (this._rateLimit.checkpoint <= now2 - this._rateLimit.delta) {
+    if (this._rateLimit.checkpoint <= now - this._rateLimit.delta) {
       return this._clearRateLimit();
     }
     if (!this._rateLimit.timeout) {
-      this._rateLimit.timeout = setTimeout(() => this._clearRateLimit(), this._rateLimit.delta - (now2 - this._rateLimit.checkpoint));
-      this._rateLimit.checkpoint = now2;
+      this._rateLimit.timeout = setTimeout(() => this._clearRateLimit(), this._rateLimit.delta - (now - this._rateLimit.checkpoint));
+      this._rateLimit.checkpoint = now;
     }
   }
   /**
@@ -88029,9 +88129,21 @@ async function sendOtpEmail(toEmail, otpCode, purpose = "signup") {
 
 // server/routes/authRoutes.ts
 var router = (0, import_express.Router)();
-var JWT_SECRET2 = process.env.JWT_SECRET || "recall_super_secret_jwt_key_2026_dev";
+var EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+var authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1e3,
+  max: 20,
+  message: "Too many authentication attempts. Please try again in 15 minutes.",
+  keyPrefix: "recall-auth"
+});
+var otpLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1e3,
+  max: 10,
+  message: "Too many OTP verification attempts. Please wait 15 minutes.",
+  keyPrefix: "recall-otp"
+});
 function generateSixDigitOtp() {
-  return crypto9.randomInt(1e5, 999999).toString();
+  return crypto10.randomInt(1e5, 999999).toString();
 }
 async function buildUserProfile(userId) {
   const userRow = await db.prepare(`
@@ -88044,18 +88156,18 @@ async function buildUserProfile(userId) {
   let status = userRow.subscription_status || "active";
   let plan = userRow.subscription_plan || tier;
   let expiresAt = userRow.subscription_expires_at || null;
-  const now2 = /* @__PURE__ */ new Date();
+  const now = /* @__PURE__ */ new Date();
   if (tier === "pro" || tier === "basic") {
     const expDate = expiresAt ? new Date(expiresAt) : null;
     const trialDate = userRow.trial_ends_at ? new Date(userRow.trial_ends_at) : null;
     if (status === "canceled" || status === "expired") {
       tier = "free";
       await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_plan = 'free' WHERE id = ?").run(userRow.id);
-    } else if (status === "trialing" && trialDate && trialDate < now2) {
+    } else if (status === "trialing" && trialDate && trialDate < now) {
       tier = "free";
       status = "expired";
       await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_status = 'expired', subscription_plan = 'free' WHERE id = ?").run(userRow.id);
-    } else if (status === "active" && expDate && expDate < now2) {
+    } else if (status === "active" && expDate && expDate < now) {
       tier = "free";
       status = "expired";
       await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_status = 'expired', subscription_plan = 'free' WHERE id = ?").run(userRow.id);
@@ -88110,37 +88222,50 @@ async function buildUserProfile(userId) {
     ai_queries_today: userRow.ai_queries_today || 0
   };
 }
-router.post("/signup", async (req, res) => {
+router.post("/signup", authLimiter, async (req, res) => {
   try {
     const { email, password, name: name2 } = req.body;
     if (!email || !password || !name2) {
       res.status(400).json({ error: "Email, password, and name are required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
+    if (!EMAIL_RE.test(normalizedEmail)) {
+      res.status(400).json({ error: "Please provide a valid email address" });
+      return;
+    }
+    if (String(password).length < 6 || String(password).length > 128) {
+      res.status(400).json({ error: "Password must be between 6 and 128 characters" });
+      return;
+    }
     const checkUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const existing = await checkUser.get(normalizedEmail);
-    const salt = await bcryptjs_default.genSalt(10);
-    const password_hash = await bcryptjs_default.hash(password, salt);
+    if (existing && existing.is_verified === 1) {
+      res.status(409).json({ error: "An account with this email already exists. Please sign in." });
+      return;
+    }
+    const salt = await bcryptjs_default.genSalt(12);
+    const password_hash = await bcryptjs_default.hash(String(password), salt);
     const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
     let userId;
     if (existing) {
       userId = existing.id;
       const updateUser = db.prepare(`
         UPDATE users 
-        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?
-        WHERE id = ?
+        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL
+        WHERE id = ? AND is_verified = 0
       `);
-      await updateUser.run(name2.trim(), password_hash, otp, otpExpires, userId);
+      await updateUser.run(String(name2).trim(), password_hash, otpHash, otpExpires, userId);
     } else {
-      userId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      userId = `user_${Date.now()}_${crypto10.randomBytes(4).toString("hex")}`;
       const created_at = (/* @__PURE__ */ new Date()).toISOString();
       const insertUser = db.prepare(`
-        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, created_at)
-        VALUES (?, ?, ?, ?, 0, ?, ?, ?)
+        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, otp_attempts, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?)
       `);
-      await insertUser.run(userId, normalizedEmail, password_hash, name2.trim(), otp, otpExpires, created_at);
+      await insertUser.run(userId, normalizedEmail, password_hash, String(name2).trim(), otpHash, otpExpires, created_at);
     }
     let emailSent = false;
     try {
@@ -88150,7 +88275,7 @@ router.post("/signup", async (req, res) => {
     }
     res.status(200).json({
       success: true,
-      message: emailSent ? "Verification code sent to your email." : "Verification code generated. Please check your inbox or use the instant code below.",
+      message: emailSent ? "Verification code sent to your email." : "Verification code generated. Please check your inbox.",
       email: normalizedEmail,
       email_sent: emailSent
     });
@@ -88159,48 +88284,41 @@ router.post("/signup", async (req, res) => {
     res.status(500).json({ error: "Failed to process signup" });
   }
 });
-router.post("/register", async (req, res) => {
-  if (req.body.direct) {
-    try {
-      const { email: email2, password: password2, name: name3 } = req.body;
-      const normalizedEmail2 = email2.toLowerCase().trim();
-      const salt2 = await bcryptjs_default.genSalt(10);
-      const password_hash2 = await bcryptjs_default.hash(password2, salt2);
-      const id2 = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const created_at2 = (/* @__PURE__ */ new Date()).toISOString();
-      const insertUser = db.prepare(`
-        INSERT INTO users (id, email, password_hash, name, is_verified, created_at)
-        VALUES (?, ?, ?, ?, 1, ?)
-      `);
-      await insertUser.run(id2, normalizedEmail2, password_hash2, name3.trim(), created_at2);
-      const token = import_jsonwebtoken2.default.sign({ id: id2, email: normalizedEmail2, name: name3.trim() }, JWT_SECRET2, {
-        expiresIn: "30d"
-      });
-      res.status(201).json({
-        message: "Account created successfully",
-        token,
-        user: { id: id2, email: normalizedEmail2, name: name3.trim() }
-      });
-      return;
-    } catch (err) {
-      res.status(500).json({ error: "Failed to create account" });
+router.post("/register", authLimiter, async (req, res) => {
+  const { email, password, name: name2 } = req.body;
+  if (!email || !password || !name2) {
+    res.status(400).json({ error: "Email, password, and name are required" });
+    return;
+  }
+  const normalizedEmail = String(email).toLowerCase().trim();
+  if (!EMAIL_RE.test(normalizedEmail) || String(password).length < 6) {
+    res.status(400).json({ error: "Valid email and password (min 6 chars) are required" });
+    return;
+  }
+  try {
+    const existing = await db.prepare("SELECT id, is_verified FROM users WHERE email = ?").get(normalizedEmail);
+    if (existing && existing.is_verified === 1) {
+      res.status(409).json({ error: "An account with this email already exists. Please sign in." });
       return;
     }
-  }
-  const { email, password, name: name2 } = req.body;
-  const normalizedEmail = email?.toLowerCase().trim();
-  const salt = await bcryptjs_default.genSalt(10);
-  const password_hash = await bcryptjs_default.hash(password, salt);
-  const otp = generateSixDigitOtp();
-  const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
-  const id = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-  const created_at = (/* @__PURE__ */ new Date()).toISOString();
-  try {
-    const insertUser = db.prepare(`
-      INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, created_at)
-      VALUES (?, ?, ?, ?, 0, ?, ?, ?)
-    `);
-    await insertUser.run(id, normalizedEmail, password_hash, name2.trim(), otp, otpExpires, created_at);
+    const salt = await bcryptjs_default.genSalt(12);
+    const password_hash = await bcryptjs_default.hash(String(password), salt);
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
+    if (existing) {
+      await db.prepare(`
+        UPDATE users
+        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL
+        WHERE id = ? AND is_verified = 0
+      `).run(String(name2).trim(), password_hash, otpHash, otpExpires, existing.id);
+    } else {
+      const id = `user_${Date.now()}_${crypto10.randomBytes(4).toString("hex")}`;
+      await db.prepare(`
+        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, otp_attempts, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?)
+      `).run(id, normalizedEmail, password_hash, String(name2).trim(), otpHash, otpExpires, (/* @__PURE__ */ new Date()).toISOString());
+    }
     let emailSent = false;
     try {
       emailSent = await sendOtpEmail(normalizedEmail, otp, "signup");
@@ -88214,22 +88332,26 @@ router.post("/register", async (req, res) => {
       email_sent: emailSent
     });
   } catch (err) {
-    res.status(400).json({ error: "User already exists or registration failed" });
+    res.status(400).json({ error: "Registration failed" });
   }
 });
-router.post("/verify-signup", async (req, res) => {
+router.post("/verify-signup", otpLimiter, async (req, res) => {
   try {
     const { email, otp } = req.body;
     if (!email || !otp) {
       res.status(400).json({ error: "Email and 6-digit OTP are required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const cleanOtp = String(otp).trim();
     const getUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const user = await getUser.get(normalizedEmail);
     if (!user) {
       res.status(404).json({ error: "Account does not exist. Please sign up first." });
+      return;
+    }
+    if (user.otp_locked_until && Date.now() < new Date(user.otp_locked_until).getTime()) {
+      res.status(429).json({ error: "Too many failed verification attempts. Please wait 15 minutes or request a new code." });
       return;
     }
     if (!user.otp_code || !user.otp_expires) {
@@ -88241,19 +88363,21 @@ router.post("/verify-signup", async (req, res) => {
       res.status(400).json({ error: "Verification code has expired. Please request a new one." });
       return;
     }
-    if (user.otp_code !== cleanOtp) {
+    if (!verifyOtpHash(cleanOtp, user.otp_code)) {
+      const nextAttempts = Number(user.otp_attempts || 0) + 1;
+      const lockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1e3).toISOString() : null;
+      await db.prepare("UPDATE users SET otp_attempts = ?, otp_locked_until = ? WHERE id = ?").run(nextAttempts, lockedUntil, user.id);
       res.status(400).json({ error: "Invalid verification code. Please check and try again." });
       return;
     }
-    const verifyUser = db.prepare(`
+    await db.prepare(`
       UPDATE users 
-      SET is_verified = 1, otp_code = NULL, otp_expires = NULL 
+      SET is_verified = 1, otp_code = NULL, otp_expires = NULL, otp_attempts = 0, otp_locked_until = NULL 
       WHERE id = ?
-    `);
-    await verifyUser.run(user.id);
+    `).run(user.id);
     const token = import_jsonwebtoken2.default.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET2,
+      getJwtSecret(),
       { expiresIn: "30d" }
     );
     const userProfile = await buildUserProfile(user.id) || {
@@ -88280,14 +88404,14 @@ router.post("/verify-signup", async (req, res) => {
     res.status(500).json({ error: "Verification failed" });
   }
 });
-router.post("/resend-otp", async (req, res) => {
+router.post("/resend-otp", authLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
       res.status(400).json({ error: "Email is required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const user = await getUser.get(normalizedEmail);
     if (!user) {
@@ -88295,9 +88419,9 @@ router.post("/resend-otp", async (req, res) => {
       return;
     }
     const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
-    const updateOtp = db.prepare("UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?");
-    await updateOtp.run(otp, otpExpires, user.id);
+    await db.prepare("UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?").run(otpHash, otpExpires, user.id);
     let emailSent = false;
     try {
       emailSent = await sendOtpEmail(normalizedEmail, otp, "signup");
@@ -88314,14 +88438,14 @@ router.post("/resend-otp", async (req, res) => {
     res.status(500).json({ error: "Failed to resend code" });
   }
 });
-router.post("/forgot-password", async (req, res) => {
+router.post("/forgot-password", authLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
       res.status(400).json({ error: "Email is required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const user = await getUser.get(normalizedEmail);
     if (!user) {
@@ -88329,9 +88453,9 @@ router.post("/forgot-password", async (req, res) => {
       return;
     }
     const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
-    const updateOtp = db.prepare("UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?");
-    await updateOtp.run(otp, otpExpires, user.id);
+    await db.prepare("UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?").run(otpHash, otpExpires, user.id);
     let emailSent = false;
     try {
       emailSent = await sendOtpEmail(normalizedEmail, otp, "reset");
@@ -88348,19 +88472,23 @@ router.post("/forgot-password", async (req, res) => {
     res.status(500).json({ error: "Failed to process password reset request" });
   }
 });
-router.post("/verify-otp", async (req, res) => {
+router.post("/verify-otp", otpLimiter, async (req, res) => {
   try {
     const { email, otp } = req.body;
     if (!email || !otp) {
       res.status(400).json({ error: "Email and 6-digit OTP code are required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const cleanOtp = String(otp).trim();
     const getUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const user = await getUser.get(normalizedEmail);
     if (!user) {
       res.status(404).json({ error: "Account not found" });
+      return;
+    }
+    if (user.otp_locked_until && Date.now() < new Date(user.otp_locked_until).getTime()) {
+      res.status(429).json({ error: "Too many failed verification attempts. Please wait 15 minutes or request a new code." });
       return;
     }
     if (!user.otp_code || !user.otp_expires) {
@@ -88371,15 +88499,17 @@ router.post("/verify-otp", async (req, res) => {
       res.status(400).json({ error: "Verification code has expired. Please request a new one." });
       return;
     }
-    if (user.otp_code !== cleanOtp) {
+    if (!verifyOtpHash(cleanOtp, user.otp_code)) {
+      const nextAttempts = Number(user.otp_attempts || 0) + 1;
+      const lockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1e3).toISOString() : null;
+      await db.prepare("UPDATE users SET otp_attempts = ?, otp_locked_until = ? WHERE id = ?").run(nextAttempts, lockedUntil, user.id);
       res.status(400).json({ error: "Invalid verification code. Please check and try again." });
       return;
     }
-    const updateUser = db.prepare("UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL WHERE id = ?");
-    await updateUser.run(user.id);
+    await db.prepare("UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?").run(user.id);
     const token = import_jsonwebtoken2.default.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET2,
+      getJwtSecret(),
       { expiresIn: "30d" }
     );
     const userProfile = await buildUserProfile(user.id) || {
@@ -88406,14 +88536,14 @@ router.post("/verify-otp", async (req, res) => {
     res.status(500).json({ error: "Failed to verify code" });
   }
 });
-router.post("/login", async (req, res) => {
+router.post("/login", authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
       res.status(400).json({ error: "Email and password are required" });
       return;
     }
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare("SELECT * FROM users WHERE email = ?");
     const user = await getUser.get(normalizedEmail);
     if (!user) {
@@ -88426,16 +88556,16 @@ router.post("/login", async (req, res) => {
       });
       return;
     }
-    const isMatch = await bcryptjs_default.compare(password, user.password_hash || "");
+    const isMatch = await bcryptjs_default.compare(String(password), user.password_hash || "");
     if (!isMatch) {
       res.status(401).json({ error: "Invalid email or password" });
       return;
     }
     if (user.is_verified === 0) {
       const otp = generateSixDigitOtp();
+      const otpHash = hashOtp(otp);
       const otpExpires = new Date(Date.now() + 10 * 60 * 1e3).toISOString();
-      const updateOtp = db.prepare("UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?");
-      await updateOtp.run(otp, otpExpires, user.id);
+      await db.prepare("UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?").run(otpHash, otpExpires, user.id);
       let emailSent = false;
       try {
         emailSent = await sendOtpEmail(normalizedEmail, otp, "signup");
@@ -88452,7 +88582,7 @@ router.post("/login", async (req, res) => {
     }
     const token = import_jsonwebtoken2.default.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET2,
+      getJwtSecret(),
       { expiresIn: "30d" }
     );
     const userProfile = await buildUserProfile(user.id) || {
@@ -88479,48 +88609,50 @@ router.post("/login", async (req, res) => {
     res.status(500).json({ error: "Failed to authenticate" });
   }
 });
-router.post("/google", async (req, res) => {
+router.post("/google", authLimiter, async (req, res) => {
   try {
-    const { tokenId, credential, email, name: name2, picture, sub } = req.body;
-    let userEmail = email ? String(email).toLowerCase().trim() : "";
-    let userName = name2 ? String(name2).trim() : "";
-    let userAvatar = picture || "";
-    let googleId = sub || "";
+    const { tokenId, credential } = req.body;
+    let userEmail = "";
+    let userName = "";
+    let userAvatar = "";
+    let googleId = "";
+    let isVerifiedEmail = false;
     const accessToken = tokenId || (req.headers.authorization?.startsWith("Bearer ya29.") ? req.headers.authorization.slice(7) : null);
     if (accessToken && typeof accessToken === "string" && accessToken.length > 20) {
-      try {
-        const googleRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (googleRes.ok) {
-          const profile = await googleRes.json();
-          if (profile.email) userEmail = profile.email.toLowerCase().trim();
-          if (profile.name) userName = profile.name.trim();
-          if (profile.picture) userAvatar = profile.picture;
-          if (profile.sub) googleId = profile.sub;
-        } else {
-          console.warn("Google userinfo fetch responded with status:", googleRes.status);
+      const googleRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (googleRes.ok) {
+        const profile = await googleRes.json();
+        if (profile.email && profile.email_verified !== false) {
+          userEmail = String(profile.email).toLowerCase().trim();
+          userName = String(profile.name || "").trim();
+          userAvatar = String(profile.picture || "");
+          googleId = String(profile.sub || "");
+          isVerifiedEmail = true;
         }
-      } catch (oauthErr) {
-        console.warn("Google OAuth token verification failed:", oauthErr);
       }
     }
-    if (!userEmail && credential && typeof credential === "string") {
-      try {
-        const parts = credential.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
-          if (payload.email) userEmail = payload.email.toLowerCase().trim();
-          if (payload.name) userName = payload.name.trim();
-          if (payload.picture) userAvatar = payload.picture;
-          if (payload.sub) googleId = payload.sub;
+    if (!isVerifiedEmail && credential && typeof credential === "string") {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+      );
+      if (tokenInfoRes.ok) {
+        const info = await tokenInfoRes.json();
+        const expectedClientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
+        const audValid = !expectedClientId || info.aud === expectedClientId;
+        const emailVerified = info.email_verified === true || info.email_verified === "true";
+        if (audValid && emailVerified && info.email) {
+          userEmail = String(info.email).toLowerCase().trim();
+          userName = String(info.name || "").trim();
+          userAvatar = String(info.picture || "");
+          googleId = String(info.sub || "");
+          isVerifiedEmail = true;
         }
-      } catch (decodeErr) {
-        console.warn("Failed to parse Google JWT payload:", decodeErr);
       }
     }
-    if (!userEmail) {
-      res.status(400).json({ error: "Valid Google account email is required" });
+    if (!isVerifiedEmail || !userEmail) {
+      res.status(401).json({ error: "Unable to verify Google identity token" });
       return;
     }
     if (!userName) {
@@ -88529,30 +88661,28 @@ router.post("/google", async (req, res) => {
     const getUser = db.prepare("SELECT * FROM users WHERE email = ? OR (google_id IS NOT NULL AND google_id = ?)");
     let user = await getUser.get(userEmail, googleId || "none");
     if (!user) {
-      const id = `user_g_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const id = `user_g_${Date.now()}_${crypto10.randomBytes(4).toString("hex")}`;
       const created_at = (/* @__PURE__ */ new Date()).toISOString();
-      const insertUser = db.prepare(`
+      await db.prepare(`
         INSERT INTO users (id, email, password_hash, name, avatar_url, google_id, is_verified, created_at)
         VALUES (?, ?, ?, ?, ?, ?, 1, ?)
-      `);
-      await insertUser.run(id, userEmail, "", userName, userAvatar, googleId, created_at);
+      `).run(id, userEmail, "", userName, userAvatar, googleId, created_at);
       user = { id, email: userEmail, name: userName, avatar_url: userAvatar, google_id: googleId, is_verified: 1 };
     } else {
-      const updateStmt = db.prepare(`
+      await db.prepare(`
         UPDATE users 
         SET avatar_url = COALESCE(?, avatar_url),
             google_id = COALESCE(?, google_id),
             is_verified = 1
         WHERE id = ?
-      `);
-      await updateStmt.run(userAvatar || user.avatar_url, googleId || user.google_id, user.id);
+      `).run(userAvatar || user.avatar_url, googleId || user.google_id, user.id);
       if (userAvatar) user.avatar_url = userAvatar;
       if (googleId) user.google_id = googleId;
       user.is_verified = 1;
     }
     const token = import_jsonwebtoken2.default.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET2,
+      getJwtSecret(),
       { expiresIn: "30d" }
     );
     const userProfile = await buildUserProfile(user.id) || {
@@ -89101,7 +89231,7 @@ ${desc}`;
 }
 async function detectClutterCandidates(userScreenshots) {
   const candidates = [];
-  const now2 = Date.now();
+  const now = Date.now();
   for (const sc of userScreenshots) {
     const ocr = (sc.ocr_text || "").trim();
     const desc = (sc.visual_description || "").trim();
@@ -89109,7 +89239,7 @@ async function detectClutterCandidates(userScreenshots) {
 ${desc}`;
     if (!combined) continue;
     const createdAt = new Date(sc.created_at || sc.uploaded_at).getTime();
-    const ageDays = Math.max(0, Math.floor((now2 - createdAt) / (1e3 * 60 * 60 * 24)));
+    const ageDays = Math.max(0, Math.floor((now - createdAt) / (1e3 * 60 * 60 * 24)));
     const otpMatch = ocr.match(/(?:otp|code|pin|verification(?:\s*code)?|passcode)\s*(?:is|:|#|-)?\s*\b(\d{4,8})\b/i);
     if (otpMatch && ageDays >= 1) {
       candidates.push({
@@ -89130,7 +89260,7 @@ ${desc}`;
     if (isEvent && dateMatch && ageDays >= 2) {
       const parsedYear = dateMatch[1] ? Number(dateMatch[1]) : (/* @__PURE__ */ new Date()).getFullYear();
       const eventTime = Date.parse(`${dateMatch[0]} ${parsedYear}`);
-      if (!Number.isNaN(eventTime) && eventTime < now2) {
+      if (!Number.isNaN(eventTime) && eventTime < now) {
         candidates.push({
           id: `clutter_past_${sc.id}`,
           screenshotId: sc.id,
@@ -89167,6 +89297,16 @@ ${desc}`;
 var router2 = (0, import_express2.Router)();
 var isVercel = Boolean(process.env.VERCEL);
 var UPLOADS_BASE = isVercel ? path5.resolve("/tmp", "recall-uploads") : path5.resolve(process.cwd(), process.env.STORAGE_PATH || "./uploads");
+function resolveSafeUploadPath(storageKey) {
+  if (!storageKey || typeof storageKey !== "string") return null;
+  const resolved = path5.resolve(UPLOADS_BASE, storageKey);
+  const baseWithSep = UPLOADS_BASE.endsWith(path5.sep) ? UPLOADS_BASE : UPLOADS_BASE + path5.sep;
+  if (resolved !== UPLOADS_BASE && !resolved.startsWith(baseWithSep)) {
+    return null;
+  }
+  return resolved;
+}
+var VALID_CATEGORIES = /* @__PURE__ */ new Set(["unprocessed", "chat", "game", "product", "poster_document", "other"]);
 try {
   if (!fs7.existsSync(UPLOADS_BASE)) {
     fs7.mkdirSync(UPLOADS_BASE, { recursive: true });
@@ -89268,7 +89408,7 @@ router2.post(
       for (const file of files) {
         const screenshotId = `sc_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
         const storageKey = path5.join(userId, file.filename).replace(/\\/g, "/");
-        const now2 = (/* @__PURE__ */ new Date()).toISOString();
+        const now = (/* @__PURE__ */ new Date()).toISOString();
         let effectiveMime = file.mimetype || "image/jpeg";
         let effectiveFilename = file.originalname;
         let effectiveSize = file.size;
@@ -89313,8 +89453,8 @@ router2.post(
           null,
           // height (optional)
           effectiveSize,
-          now2,
-          now2,
+          now,
+          now,
           initialCategory,
           "queued",
           null,
@@ -89323,8 +89463,8 @@ router2.post(
           null,
           "[]",
           base64Data,
-          now2,
-          now2
+          now,
+          now
         );
         createdScreenshots.push({
           id: screenshotId,
@@ -89504,7 +89644,7 @@ router2.post("/duplicates/clean", authMiddleware, async (req, res) => {
       `);
       const row = await getScreenshot.get(id, userId, userEmail);
       if (!row) continue;
-      await db.prepare("DELETE FROM screenshots WHERE id = ?").run(id);
+      await db.prepare("DELETE FROM screenshots WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))").run(id, userId, userEmail);
       await db.prepare("DELETE FROM extracted_messages WHERE screenshot_id = ?").run(id);
       await db.prepare("DELETE FROM game_results WHERE screenshot_id = ?").run(id);
       try {
@@ -89513,8 +89653,8 @@ router2.post("/duplicates/clean", authMiddleware, async (req, res) => {
       }
       if (row.storage_key) {
         try {
-          const filePath = path5.join(UPLOADS_BASE, row.storage_key);
-          if (fs7.existsSync(filePath)) fs7.unlinkSync(filePath);
+          const filePath = resolveSafeUploadPath(row.storage_key);
+          if (filePath && fs7.existsSync(filePath)) fs7.unlinkSync(filePath);
         } catch {
         }
       }
@@ -89616,12 +89756,12 @@ router2.post("/clutter/purge", authMiddleware, async (req, res) => {
       if (!row) continue;
       if (row.storage_key) {
         try {
-          const filePath = path5.join(UPLOADS_BASE, row.storage_key);
-          if (fs7.existsSync(filePath)) fs7.unlinkSync(filePath);
+          const filePath = resolveSafeUploadPath(row.storage_key);
+          if (filePath && fs7.existsSync(filePath)) fs7.unlinkSync(filePath);
         } catch {
         }
       }
-      await db.prepare("DELETE FROM screenshots WHERE id = ?").run(id);
+      await db.prepare("DELETE FROM screenshots WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))").run(id, userId, userEmail);
       try {
         await db.prepare("DELETE FROM screenshots_fts WHERE screenshot_id = ?").run(id);
       } catch {
@@ -89691,9 +89831,8 @@ router2.get("/:id", authMiddleware, async (req, res) => {
   }
 });
 router2.get("/image/:id", authMiddleware, async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "*");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Content-Type-Options", "nosniff");
   try {
     const userId = req.user.id;
     const userEmail = req.user?.email;
@@ -89710,9 +89849,9 @@ router2.get("/image/:id", authMiddleware, async (req, res) => {
     }
     const requestedFilename = typeof req.query.filename === "string" && req.query.filename.trim() ? req.query.filename.trim() : row.original_filename || `screenshot-${id}.png`;
     const cleanFilename = requestedFilename.replace(/["\r\n]/g, "");
-    const fullPath = path5.join(UPLOADS_BASE, row.storage_key);
+    const fullPath = resolveSafeUploadPath(row.storage_key);
     let imgBuffer = null;
-    if (fs7.existsSync(fullPath)) {
+    if (fullPath && fs7.existsSync(fullPath)) {
       imgBuffer = fs7.readFileSync(fullPath);
     } else if (row.image_data) {
       imgBuffer = Buffer.from(row.image_data, "base64");
@@ -89725,27 +89864,27 @@ router2.get("/image/:id", authMiddleware, async (req, res) => {
       try {
         const converted = await ensureWebCompatibleImage(imgBuffer, row.mime_type);
         imgBuffer = converted.buffer;
-        if (fs7.existsSync(fullPath)) {
+        if (fullPath && fs7.existsSync(fullPath)) {
           try {
             fs7.writeFileSync(fullPath, converted.buffer);
           } catch {
           }
         }
         try {
-          await db.prepare("UPDATE screenshots SET mime_type = ?, file_size = ?, image_data = ?, updated_at = ? WHERE id = ?").run(
+          await db.prepare("UPDATE screenshots SET mime_type = ?, file_size = ?, image_data = ?, updated_at = ? WHERE id = ? AND user_id = ?").run(
             converted.mimeType,
             converted.buffer.length,
             converted.buffer.toString("base64"),
             (/* @__PURE__ */ new Date()).toISOString(),
-            id
+            id,
+            userId
           );
         } catch (persistErr) {
           console.warn("Could not persist converted JPEG back to DB:", persistErr);
         }
         res.setHeader("Content-Type", converted.mimeType);
         res.setHeader("Content-Disposition", `inline; filename="${cleanFilename}"; filename*=UTF-8''${encodeURIComponent(cleanFilename)}`);
-        res.setHeader("Cache-Control", "public, max-age=86400");
-        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "private, max-age=3600, no-transform");
         res.send(converted.buffer);
         return;
       } catch (convErr) {
@@ -89753,10 +89892,12 @@ router2.get("/image/:id", authMiddleware, async (req, res) => {
       }
     }
     const contentType = detectImageMimeType(imgBuffer, row.mime_type);
+    if (contentType.includes("svg")) {
+      res.setHeader("Content-Security-Policy", "sandbox");
+    }
     res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Disposition", `inline; filename="${cleanFilename}"; filename*=UTF-8''${encodeURIComponent(cleanFilename)}`);
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "private, max-age=3600, no-transform");
     res.send(imgBuffer);
   } catch (err) {
     console.error("Image streaming error:", err);
@@ -89779,6 +89920,7 @@ router2.patch("/:id/metadata", authMiddleware, async (req, res) => {
       res.status(404).json({ error: "Screenshot not found or access denied" });
       return;
     }
+    const safeCategory = category && VALID_CATEGORIES.has(String(category)) ? String(category) : null;
     const updateStmt = db.prepare(`
       UPDATE screenshots 
       SET 
@@ -89787,15 +89929,16 @@ router2.patch("/:id/metadata", authMiddleware, async (req, res) => {
         visual_description = COALESCE(?, visual_description),
         tags = COALESCE(?, tags),
         updated_at = ?
-      WHERE id = ?
+      WHERE id = ? AND user_id = ?
     `);
     await updateStmt.run(
       newFilename,
-      category || null,
+      safeCategory,
       visual_description || null,
-      tags ? JSON.stringify(tags) : null,
+      Array.isArray(tags) ? JSON.stringify(tags.slice(0, 30)) : null,
       (/* @__PURE__ */ new Date()).toISOString(),
-      id
+      id,
+      existing.user_id
     );
     res.json({ message: "Metadata updated successfully", original_filename: newFilename });
   } catch (err) {
@@ -89817,19 +89960,22 @@ router2.delete("/:id", authMiddleware, async (req, res) => {
       res.status(404).json({ error: "Screenshot not found or access denied" });
       return;
     }
-    const fullPath = path5.join(UPLOADS_BASE, row.storage_key);
-    if (fs7.existsSync(fullPath)) {
+    const fullPath = resolveSafeUploadPath(row.storage_key);
+    if (fullPath && fs7.existsSync(fullPath)) {
       try {
         fs7.unlinkSync(fullPath);
       } catch (e) {
         console.warn("Could not delete physical file:", e);
       }
     }
-    const deleteScreenshot = db.prepare("DELETE FROM screenshots WHERE id = ? AND user_id = ?");
-    await deleteScreenshot.run(id, userId);
+    await db.prepare(`
+      DELETE FROM screenshots 
+      WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
+    `).run(id, userId, userEmail || userId);
+    await db.prepare("DELETE FROM extracted_messages WHERE screenshot_id = ?").run(id);
+    await db.prepare("DELETE FROM game_results WHERE screenshot_id = ?").run(id);
     try {
-      const deleteFts = db.prepare("DELETE FROM screenshots_fts WHERE screenshot_id = ? AND user_id = ?");
-      await deleteFts.run(id, userId);
+      await db.prepare("DELETE FROM screenshots_fts WHERE screenshot_id = ?").run(id);
     } catch {
     }
     res.json({ message: "Screenshot and derived records deleted successfully" });
@@ -89907,7 +90053,7 @@ router2.post("/process-pending", authMiddleware, async (req, res) => {
       embedding = await generateTextEmbedding(textForEmbedding);
     } catch {
     }
-    const now2 = (/* @__PURE__ */ new Date()).toISOString();
+    const now = (/* @__PURE__ */ new Date()).toISOString();
     await db.prepare(`
       UPDATE screenshots
       SET category = ?, processing_status = 'ready', ocr_text = ?, visual_description = ?,
@@ -89919,7 +90065,7 @@ router2.post("/process-pending", authMiddleware, async (req, res) => {
       analysis.visual_description,
       JSON.stringify(analysis.tags),
       JSON.stringify(embedding),
-      now2,
+      now,
       pending.id
     );
     try {
@@ -91335,11 +91481,10 @@ var testDataRoutes_default = router4;
 
 // server/routes/subscriptionRoutes.ts
 var import_express5 = __toESM(require_express2(), 1);
-var import_jsonwebtoken3 = __toESM(require_jsonwebtoken(), 1);
 
 // server/services/razorpayService.ts
 var import_razorpay = __toESM(require_razorpay(), 1);
-import crypto10 from "crypto";
+import crypto11 from "crypto";
 var razorpayInstance = null;
 function getRazorpayClient() {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -91364,19 +91509,30 @@ function getRazorpayPublicKey() {
 function verifyRazorpayOrderSignature(orderId, paymentId, signature) {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keySecret) return false;
-  const expectedSignature = crypto10.createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
-  return expectedSignature === signature;
+  const expectedSignature = crypto11.createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
+  return safeEqualHex(expectedSignature, signature);
 }
 function verifyWebhookSignature(body, signature) {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!webhookSecret) return false;
-  const expectedSignature = crypto10.createHmac("sha256", webhookSecret).update(body).digest("hex");
-  return expectedSignature === signature;
+  const expectedSignature = crypto11.createHmac("sha256", webhookSecret).update(body).digest("hex");
+  return safeEqualHex(expectedSignature, signature);
 }
 
 // server/routes/subscriptionRoutes.ts
-var JWT_SECRET3 = process.env.JWT_SECRET || "recall_super_secret_jwt_key_2026_dev";
 var router5 = (0, import_express5.Router)();
+var paymentLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1e3,
+  max: 25,
+  message: "Too many subscription or payment requests. Please wait a few minutes.",
+  keyPrefix: "recall-payment"
+});
+var PLAN_PRICES_PAISE = {
+  basic_monthly: { tier: "basic", amountInr: 39, amountPaise: 3900, durationDays: 30 },
+  basic_annual: { tier: "basic", amountInr: 349, amountPaise: 34900, durationDays: 365 },
+  pro_monthly: { tier: "pro", amountInr: 77, amountPaise: 7700, durationDays: 30 },
+  pro_annual: { tier: "pro", amountInr: 700, amountPaise: 7e4, durationDays: 365 }
+};
 var FREE_SCREENSHOT_LIMIT = 50;
 var FREE_DAILY_AI_LIMIT = 5;
 var BASIC_SCREENSHOT_LIMIT = 500;
@@ -91510,15 +91666,15 @@ router5.get("/current", authMiddleware, async (req, res) => {
     let expiresAt = userRow?.subscription_expires_at || null;
     let trialEndsAt = userRow?.trial_ends_at || null;
     let nextBillingAt = userRow?.next_billing_at || null;
-    const now2 = /* @__PURE__ */ new Date();
+    const now = /* @__PURE__ */ new Date();
     if (tier === "pro" || tier === "basic") {
       const expDate = expiresAt ? new Date(expiresAt) : null;
       const trialDate = trialEndsAt ? new Date(trialEndsAt) : null;
-      if (status === "trialing" && trialDate && trialDate < now2) {
+      if (status === "trialing" && trialDate && trialDate < now) {
         tier = "free";
         status = "expired";
         await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_status = 'expired', subscription_plan = 'free' WHERE id = ?").run(userId);
-      } else if (status === "active" && expDate && expDate < now2) {
+      } else if (status === "active" && expDate && expDate < now) {
         tier = "free";
         status = "expired";
         await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_status = 'expired', subscription_plan = 'free' WHERE id = ?").run(userId);
@@ -91608,9 +91764,9 @@ router5.post("/start-trial", authMiddleware, async (req, res) => {
     const targetTier = plan.startsWith("basic") ? "basic" : "pro";
     const isAnnual = plan.includes("annual");
     const recurringAmount = plan === "pro_annual" ? 700 : plan === "pro_monthly" ? 77 : plan === "basic_annual" ? 349 : 39;
-    const now2 = /* @__PURE__ */ new Date();
+    const now = /* @__PURE__ */ new Date();
     const trialDays = 7;
-    const trialEndsAt = new Date(now2.getTime() + trialDays * 24 * 60 * 60 * 1e3).toISOString();
+    const trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1e3).toISOString();
     const nextBillingAt = trialEndsAt;
     const durationDays = isAnnual ? 365 : 30;
     const expiresAt = new Date(new Date(trialEndsAt).getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
@@ -91635,7 +91791,7 @@ router5.post("/start-trial", authMiddleware, async (req, res) => {
         INSERT INTO subscriptions (
           id, user_id, tier, plan, amount, currency, status, payment_method, mandate_id, trial_start, trial_end, created_at
         ) VALUES (?, ?, ?, ?, ?, 'INR', 'active_trial', ?, ?, ?, ?, ?)
-      `).run(subId, userId, targetTier, plan, recurringAmount, effectiveMethod, mandateId, now2.toISOString(), trialEndsAt, now2.toISOString());
+      `).run(subId, userId, targetTier, plan, recurringAmount, effectiveMethod, mandateId, now.toISOString(), trialEndsAt, now.toISOString());
     } catch (e) {
       console.warn("Logging subscription entry note:", e);
     }
@@ -91650,7 +91806,7 @@ router5.post("/start-trial", authMiddleware, async (req, res) => {
         subId,
         `7-Day Free Trial Autopay Setup (\u20B90 paid today, \u20B9${recurringAmount} auto-debits on ${new Date(trialEndsAt).toLocaleDateString("en-IN")})`,
         effectiveMethod,
-        now2.toISOString()
+        now.toISOString()
       );
     } catch (invErr) {
       console.warn("Logging invoice note:", invErr);
@@ -91732,12 +91888,9 @@ router5.post("/webhook", async (req, res) => {
   try {
     const signature = req.headers["x-razorpay-signature"];
     const bodyStr = JSON.stringify(req.body);
-    if (signature && isRazorpayConfigured()) {
-      const isValid2 = verifyWebhookSignature(bodyStr, signature);
-      if (!isValid2) {
-        res.status(400).json({ error: "Invalid webhook signature" });
-        return;
-      }
+    if (!signature || !process.env.RAZORPAY_WEBHOOK_SECRET || !verifyWebhookSignature(bodyStr, signature)) {
+      res.status(401).json({ error: "Invalid or missing webhook signature" });
+      return;
     }
     const event = req.body?.event;
     const payload = req.body?.payload;
@@ -91762,9 +91915,9 @@ router5.post("/webhook", async (req, res) => {
         if (user) targetUserId = user.id;
       }
       if (targetUserId) {
-        const now2 = /* @__PURE__ */ new Date();
+        const now = /* @__PURE__ */ new Date();
         const durationDays = plan === "pro_annual" ? 365 : 30;
-        const expiresAt = new Date(now2.getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
+        const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
         await db.prepare(`
           UPDATE users
           SET subscription_tier = 'pro',
@@ -91779,7 +91932,7 @@ router5.post("/webhook", async (req, res) => {
             INSERT INTO subscription_invoices (
               id, user_id, subscription_id, amount, currency, status, description, payment_method, invoice_date
             ) VALUES (?, ?, ?, ?, 'INR', 'paid', ?, 'Razorpay Webhook', ?)
-          `).run(invId, targetUserId, orderId || subId || "rzp", amount, `Recall Pro (${plan === "pro_annual" ? "Annual" : "Monthly"})`, now2.toISOString());
+          `).run(invId, targetUserId, orderId || subId || "rzp", amount, `Recall Pro (${plan === "pro_annual" ? "Annual" : "Monthly"})`, now.toISOString());
         } catch {
         }
       }
@@ -91807,27 +91960,15 @@ router5.post("/restore", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "Failed to restore subscription" });
   }
 });
-router5.post("/create-order", async (req, res) => {
+router5.post("/create-order", paymentLimiter, authMiddleware, async (req, res) => {
   try {
-    const { amount, currency = "INR", receipt, plan = "pro_annual" } = req.body;
-    let userId = req.body.user_id;
-    let userEmail = req.body.email || "";
-    let userName = req.body.name || "";
-    if (req.headers.authorization?.startsWith("Bearer ")) {
-      try {
-        const token = req.headers.authorization.substring(7);
-        const decoded = import_jsonwebtoken3.default.verify(token, JWT_SECRET3);
-        if (decoded?.id) {
-          userId = decoded.id;
-          userEmail = decoded.email || userEmail;
-          userName = decoded.name || userName;
-        }
-      } catch {
-      }
-    }
-    const numAmount = Number(amount);
-    if (!numAmount || isNaN(numAmount) || numAmount < 100) {
-      res.status(400).json({ error: "Amount must be at least 100 paise (\u20B91)" });
+    const { currency = "INR", receipt, plan = "pro_annual" } = req.body;
+    const userId = req.user.id;
+    const userEmail = req.user.email || "";
+    const userName = req.user.name || "";
+    const planSpec = PLAN_PRICES_PAISE[String(plan)];
+    if (!planSpec) {
+      res.status(400).json({ error: "Invalid subscription plan selected." });
       return;
     }
     const client = getRazorpayClient();
@@ -91838,29 +91979,26 @@ router5.post("/create-order", async (req, res) => {
       return;
     }
     const orderOptions = {
-      amount: Math.round(numAmount),
-      currency: String(currency || "INR").toUpperCase(),
-      receipt: String(receipt || `rcpt_${Date.now()}`),
+      amount: planSpec.amountPaise,
+      currency: String(currency || "INR").toUpperCase().slice(0, 3),
+      receipt: String(receipt || `rcpt_${Date.now()}`).slice(0, 40),
       notes: {
-        user_id: String(userId || ""),
-        user_email: String(userEmail || ""),
-        user_name: String(userName || ""),
+        user_id: String(userId),
+        user_email: String(userEmail),
+        user_name: String(userName),
         plan: String(plan)
       }
     };
     const order = await client.orders.create(orderOptions);
-    if (userId) {
-      try {
-        const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-        const targetTier = String(plan).startsWith("basic") ? "basic" : "pro";
-        await db.prepare(`
-          INSERT INTO subscriptions (
-            id, user_id, tier, plan, amount, currency, status, payment_method, razorpay_subscription_id, created_at
-          ) VALUES (?, ?, ?, ?, ?, 'INR', 'created', 'Razorpay Standard Checkout', ?, ?)
-        `).run(subId, userId, targetTier, plan, Math.round(numAmount / 100), order.id, (/* @__PURE__ */ new Date()).toISOString());
-      } catch (trackErr) {
-        console.warn("Order subscription tracking note:", trackErr);
-      }
+    try {
+      const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      await db.prepare(`
+        INSERT INTO subscriptions (
+          id, user_id, tier, plan, amount, currency, status, payment_method, razorpay_subscription_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, 'INR', 'created', 'Razorpay Standard Checkout', ?, ?)
+      `).run(subId, userId, planSpec.tier, plan, planSpec.amountInr, order.id, (/* @__PURE__ */ new Date()).toISOString());
+    } catch (trackErr) {
+      console.warn("Order subscription tracking note:", trackErr);
     }
     res.json({
       success: true,
@@ -91876,15 +92014,13 @@ router5.post("/create-order", async (req, res) => {
     });
   }
 });
-router5.post("/verify-payment", async (req, res) => {
+router5.post("/verify-payment", paymentLimiter, authMiddleware, async (req, res) => {
   try {
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      plan = "pro_annual",
-      user_id,
-      email
+      plan = "pro_annual"
     } = req.body;
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       res.status(400).json({
@@ -91893,10 +92029,15 @@ router5.post("/verify-payment", async (req, res) => {
       });
       return;
     }
+    const planSpec = PLAN_PRICES_PAISE[String(plan)];
+    if (!planSpec) {
+      res.status(400).json({ success: false, error: "Invalid subscription plan." });
+      return;
+    }
     const isValid2 = verifyRazorpayOrderSignature(
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature
+      String(razorpay_order_id),
+      String(razorpay_payment_id),
+      String(razorpay_signature)
     );
     if (!isValid2) {
       res.status(400).json({
@@ -91905,38 +92046,38 @@ router5.post("/verify-payment", async (req, res) => {
       });
       return;
     }
-    let targetUserId = user_id;
-    if (!targetUserId && req.headers.authorization?.startsWith("Bearer ")) {
-      try {
-        const token = req.headers.authorization.substring(7);
-        const decoded = import_jsonwebtoken3.default.verify(token, JWT_SECRET3);
-        if (decoded?.id) targetUserId = decoded.id;
-      } catch {
+    const targetUserId = req.user.id;
+    const client = getRazorpayClient();
+    if (client) {
+      const order = await client.orders.fetch(String(razorpay_order_id));
+      if (order?.notes?.user_id && String(order.notes.user_id) !== targetUserId) {
+        res.status(403).json({
+          success: false,
+          error: "Order does not belong to the authenticated account."
+        });
+        return;
+      }
+      if (Number(order.amount) !== planSpec.amountPaise) {
+        res.status(400).json({
+          success: false,
+          error: "Paid order amount does not match selected plan price."
+        });
+        return;
       }
     }
-    if (!targetUserId) {
-      try {
-        const subRow = await db.prepare("SELECT user_id FROM subscriptions WHERE razorpay_subscription_id = ?").get(razorpay_order_id);
-        if (subRow?.user_id) targetUserId = subRow.user_id;
-      } catch {
-      }
-    }
-    if (!targetUserId && email) {
-      const user = await db.prepare("SELECT id FROM users WHERE email = ?").get(email);
-      if (user) targetUserId = user.id;
-    }
-    if (!targetUserId) {
-      res.status(400).json({
+    const existingOrder = await db.prepare("SELECT user_id, status FROM subscriptions WHERE razorpay_subscription_id = ? AND status = 'active'").get(razorpay_order_id);
+    if (existingOrder && existingOrder.user_id !== targetUserId) {
+      res.status(409).json({
         success: false,
-        error: "Could not associate payment with a user account."
+        error: "This payment order has already been redeemed."
       });
       return;
     }
-    const targetTier = String(plan).startsWith("basic") ? "basic" : "pro";
+    const now = /* @__PURE__ */ new Date();
+    const targetTier = planSpec.tier;
     const isAnnual = String(plan).includes("annual");
-    const durationDays = isAnnual ? 365 : 30;
-    const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1e3).toISOString();
-    const planAmount = plan === "pro_annual" ? 700 : plan === "pro_monthly" ? 77 : plan === "basic_annual" ? 349 : 39;
+    const expiresAt = new Date(now.getTime() + planSpec.durationDays * 24 * 60 * 60 * 1e3).toISOString();
+    const planAmount = planSpec.amountInr;
     await db.prepare(`
       UPDATE users
       SET subscription_tier = ?,
@@ -92003,13 +92144,29 @@ var subscriptionRoutes_default = router5;
 import_dotenv2.default.config();
 var app = (0, import_express6.default)();
 var PORT = process.env.PORT || 5e3;
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
 initDatabase();
+app.use(securityHeaders);
 app.use((0, import_cors.default)({
-  origin: true,
+  origin(origin, callback) {
+    if (isOriginAllowed(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    }
+  },
   credentials: true
 }));
-app.use(import_express6.default.json({ limit: "150mb" }));
-app.use(import_express6.default.urlencoded({ extended: true, limit: "150mb" }));
+app.use(import_express6.default.json({ limit: "25mb" }));
+app.use(import_express6.default.urlencoded({ extended: true, limit: "25mb" }));
+var apiLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1e3,
+  max: 300,
+  message: "Too many requests from this IP. Please slow down.",
+  keyPrefix: "recall-api"
+});
+app.use("/api", apiLimiter);
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "online",

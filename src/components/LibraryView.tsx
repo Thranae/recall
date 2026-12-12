@@ -28,6 +28,7 @@ import { ScreenshotCard } from './ScreenshotCard';
 import { ThreadStitcherModal } from './ThreadStitcherModal';
 import { VaultDigestModal } from './VaultDigestModal';
 import { ClutterSweeperModal } from './ClutterSweeperModal';
+import { SlidingNumber } from './motion-primitives';
 
 interface LibraryViewProps {
   screenshots: Screenshot[];
@@ -501,14 +502,21 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                   onSelectCategory(cat.id);
                 }
               }}
-              className={`liquid-filter-chip w-full flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer ${
+              className={`relative liquid-filter-chip w-full flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer active:scale-[0.97] transition-transform duration-150 ${
                 isSelected ? 'liquid-filter-chip-active' : ''
               }`}
             >
-              <Icon className={`h-3.5 w-3.5 shrink-0 stroke-[2.2] ${isSelected ? 'text-[#3478F6]' : 'text-slate-500'}`} />
-              <span className="whitespace-nowrap text-[12px] font-semibold">{cat.label}</span>
-              <span className={`text-[10px] font-mono ml-0.5 px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-[#B9D9FF]/40 text-[#3478F6] font-bold' : 'bg-slate-200/60 text-slate-500 font-semibold'}`}>
-                {count}
+              {isSelected && (
+                <motion.span
+                  layoutId="recallLibraryCategoryPill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[#B9D9FF]/20 border border-[#3478F6]/25"
+                />
+              )}
+              <Icon className={`relative z-10 h-3.5 w-3.5 shrink-0 stroke-[2.2] ${isSelected ? 'text-[#3478F6]' : 'text-slate-500'}`} />
+              <span className="relative z-10 whitespace-nowrap text-[12px] font-semibold">{cat.label}</span>
+              <span className={`relative z-10 text-[10px] font-mono ml-0.5 px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-[#B9D9FF]/40 text-[#3478F6] font-bold' : 'bg-slate-200/60 text-slate-500 font-semibold'}`}>
+                <SlidingNumber value={count} />
               </span>
             </button>
           );
@@ -526,7 +534,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 : 'Other Screenshots'}
           </h2>
           <span className="liquid-filter-chip liquid-filter-chip-xs !font-bold font-mono text-[#3478F6] shrink-0">
-            {filteredScreenshots.length}
+            <SlidingNumber value={filteredScreenshots.length} />
           </span>
         </div>
 

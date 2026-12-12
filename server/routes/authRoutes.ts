@@ -5,9 +5,24 @@ import crypto from 'crypto';
 import { db } from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { sendOtpEmail } from '../services/emailService';
+import { getJwtSecret, hashOtp, verifyOtpHash, createRateLimiter } from '../config/security';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'recall_super_secret_jwt_key_2026_dev';
+const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: 'Too many authentication attempts. Please try again in 15 minutes.',
+  keyPrefix: 'recall-auth',
+});
+
+const otpLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many OTP verification attempts. Please wait 15 minutes.',
+  keyPrefix: 'recall-otp',
+});
 
 function generateSixDigitOtp(): string {
   return crypto.randomInt(100000, 999999).toString();
@@ -102,7 +117,7 @@ export async function buildUserProfile(userId: string): Promise<any> {
 }
 
 // 1. Signup / Registration with 6-Digit OTP Email Verification (Packwise Standard)
-router.post('/signup', async (req: Request, res: Response): Promise<void> => {
+router.post('/signup', authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password, name } = req.body;
 
@@ -111,33 +126,47 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
+    if (!EMAIL_RE.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Please provide a valid email address' });
+      return;
+    }
+    if (String(password).length < 6 || String(password).length > 128) {
+      res.status(400).json({ error: 'Password must be between 6 and 128 characters' });
+      return;
+    }
+
     const checkUser = db.prepare('SELECT * FROM users WHERE email = ?');
     const existing = (await checkUser.get(normalizedEmail)) as any;
 
-    const salt = await bcrypt.genSalt(10);
-    const password_hash = await bcrypt.hash(password, salt);
+    if (existing && existing.is_verified === 1) {
+      res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+      return;
+    }
+
+    const salt = await bcrypt.genSalt(12);
+    const password_hash = await bcrypt.hash(String(password), salt);
     const otp = generateSixDigitOtp();
-    const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minutes
+    const otpHash = hashOtp(otp);
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
     let userId: string;
     if (existing) {
-      // Re-use user account, update details, new password hash, and new 6-digit OTP
       userId = existing.id;
       const updateUser = db.prepare(`
         UPDATE users 
-        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?
-        WHERE id = ?
+        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL
+        WHERE id = ? AND is_verified = 0
       `);
-      await updateUser.run(name.trim(), password_hash, otp, otpExpires, userId);
+      await updateUser.run(String(name).trim(), password_hash, otpHash, otpExpires, userId);
     } else {
-      userId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      userId = `user_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
       const created_at = new Date().toISOString();
       const insertUser = db.prepare(`
-        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, created_at)
-        VALUES (?, ?, ?, ?, 0, ?, ?, ?)
+        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, otp_attempts, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?)
       `);
-      await insertUser.run(userId, normalizedEmail, password_hash, name.trim(), otp, otpExpires, created_at);
+      await insertUser.run(userId, normalizedEmail, password_hash, String(name).trim(), otpHash, otpExpires, created_at);
     }
 
     // Send real verification email and await before responding (critical for serverless execution)
@@ -152,7 +181,7 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
       success: true,
       message: emailSent
         ? 'Verification code sent to your email.'
-        : 'Verification code generated. Please check your inbox or use the instant code below.',
+        : 'Verification code generated. Please check your inbox.',
       email: normalizedEmail,
       email_sent: emailSent,
     });
@@ -162,56 +191,46 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// Legacy /register alias redirecting to signup behavior for backwards compatibility
-router.post('/register', async (req: Request, res: Response): Promise<void> => {
-  // If request contains isDirectRegistration flag, preserve direct registration
-  if (req.body.direct) {
-    try {
-      const { email, password, name } = req.body;
-      const normalizedEmail = email.toLowerCase().trim();
-      const salt = await bcrypt.genSalt(10);
-      const password_hash = await bcrypt.hash(password, salt);
-      const id = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const created_at = new Date().toISOString();
-
-      const insertUser = db.prepare(`
-        INSERT INTO users (id, email, password_hash, name, is_verified, created_at)
-        VALUES (?, ?, ?, ?, 1, ?)
-      `);
-      await insertUser.run(id, normalizedEmail, password_hash, name.trim(), created_at);
-
-      const token = jwt.sign({ id, email: normalizedEmail, name: name.trim() }, JWT_SECRET, {
-        expiresIn: '30d',
-      });
-
-      res.status(201).json({
-        message: 'Account created successfully',
-        token,
-        user: { id, email: normalizedEmail, name: name.trim() },
-      });
-      return;
-    } catch (err: any) {
-      res.status(500).json({ error: 'Failed to create account' });
-      return;
-    }
+// Legacy /register alias (strictly enforces email OTP verification; no unverified bypass)
+router.post('/register', authLimiter, async (req: Request, res: Response): Promise<void> => {
+  const { email, password, name } = req.body;
+  if (!email || !password || !name) {
+    res.status(400).json({ error: 'Email, password, and name are required' });
+    return;
+  }
+  const normalizedEmail = String(email).toLowerCase().trim();
+  if (!EMAIL_RE.test(normalizedEmail) || String(password).length < 6) {
+    res.status(400).json({ error: 'Valid email and password (min 6 chars) are required' });
+    return;
   }
 
-  // Forward to /signup handler
-  const { email, password, name } = req.body;
-  const normalizedEmail = email?.toLowerCase().trim();
-  const salt = await bcrypt.genSalt(10);
-  const password_hash = await bcrypt.hash(password, salt);
-  const otp = generateSixDigitOtp();
-  const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  const id = `user_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-  const created_at = new Date().toISOString();
-
   try {
-    const insertUser = db.prepare(`
-      INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, created_at)
-      VALUES (?, ?, ?, ?, 0, ?, ?, ?)
-    `);
-    await insertUser.run(id, normalizedEmail, password_hash, name.trim(), otp, otpExpires, created_at);
+    const existing = (await db.prepare('SELECT id, is_verified FROM users WHERE email = ?').get(normalizedEmail)) as any;
+    if (existing && existing.is_verified === 1) {
+      res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+      return;
+    }
+
+    const salt = await bcrypt.genSalt(12);
+    const password_hash = await bcrypt.hash(String(password), salt);
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+    if (existing) {
+      await db.prepare(`
+        UPDATE users
+        SET name = ?, password_hash = ?, otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL
+        WHERE id = ? AND is_verified = 0
+      `).run(String(name).trim(), password_hash, otpHash, otpExpires, existing.id);
+    } else {
+      const id = `user_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+      await db.prepare(`
+        INSERT INTO users (id, email, password_hash, name, is_verified, otp_code, otp_expires, otp_attempts, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?)
+      `).run(id, normalizedEmail, password_hash, String(name).trim(), otpHash, otpExpires, new Date().toISOString());
+    }
+
     let emailSent = false;
     try {
       emailSent = await sendOtpEmail(normalizedEmail, otp, 'signup');
@@ -226,12 +245,12 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
       email_sent: emailSent,
     });
   } catch (err: any) {
-    res.status(400).json({ error: 'User already exists or registration failed' });
+    res.status(400).json({ error: 'Registration failed' });
   }
 });
 
-// 2. Verify Signup OTP
-router.post('/verify-signup', async (req: Request, res: Response): Promise<void> => {
+// 2. Verify Signup OTP (Brute-force protected + constant-time SHA-256 verification)
+router.post('/verify-signup', otpLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, otp } = req.body;
 
@@ -240,7 +259,7 @@ router.post('/verify-signup', async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const cleanOtp = String(otp).trim();
 
     const getUser = db.prepare('SELECT * FROM users WHERE email = ?');
@@ -248,6 +267,11 @@ router.post('/verify-signup', async (req: Request, res: Response): Promise<void>
 
     if (!user) {
       res.status(404).json({ error: 'Account does not exist. Please sign up first.' });
+      return;
+    }
+
+    if (user.otp_locked_until && Date.now() < new Date(user.otp_locked_until).getTime()) {
+      res.status(429).json({ error: 'Too many failed verification attempts. Please wait 15 minutes or request a new code.' });
       return;
     }
 
@@ -262,22 +286,25 @@ router.post('/verify-signup', async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    if (user.otp_code !== cleanOtp) {
+    if (!verifyOtpHash(cleanOtp, user.otp_code)) {
+      const nextAttempts = Number(user.otp_attempts || 0) + 1;
+      const lockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null;
+      await db.prepare('UPDATE users SET otp_attempts = ?, otp_locked_until = ? WHERE id = ?')
+        .run(nextAttempts, lockedUntil, user.id);
       res.status(400).json({ error: 'Invalid verification code. Please check and try again.' });
       return;
     }
 
-    // Mark verified and clear OTP
-    const verifyUser = db.prepare(`
+    // Mark verified and clear OTP state
+    await db.prepare(`
       UPDATE users 
-      SET is_verified = 1, otp_code = NULL, otp_expires = NULL 
+      SET is_verified = 1, otp_code = NULL, otp_expires = NULL, otp_attempts = 0, otp_locked_until = NULL 
       WHERE id = ?
-    `);
-    await verifyUser.run(user.id);
+    `).run(user.id);
 
     const token = jwt.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 
@@ -308,7 +335,7 @@ router.post('/verify-signup', async (req: Request, res: Response): Promise<void>
 });
 
 // 3. Resend OTP
-router.post('/resend-otp', async (req: Request, res: Response): Promise<void> => {
+router.post('/resend-otp', authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -316,7 +343,7 @@ router.post('/resend-otp', async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare('SELECT * FROM users WHERE email = ?');
     const user = (await getUser.get(normalizedEmail)) as any;
 
@@ -326,10 +353,11 @@ router.post('/resend-otp', async (req: Request, res: Response): Promise<void> =>
     }
 
     const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-    const updateOtp = db.prepare('UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?');
-    await updateOtp.run(otp, otpExpires, user.id);
+    await db.prepare('UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?')
+      .run(otpHash, otpExpires, user.id);
 
     let emailSent = false;
     try {
@@ -350,7 +378,7 @@ router.post('/resend-otp', async (req: Request, res: Response): Promise<void> =>
 });
 
 // 4. Forgot Password / Request Login OTP
-router.post('/forgot-password', async (req: Request, res: Response): Promise<void> => {
+router.post('/forgot-password', authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -358,7 +386,7 @@ router.post('/forgot-password', async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare('SELECT * FROM users WHERE email = ?');
     const user = (await getUser.get(normalizedEmail)) as any;
 
@@ -368,10 +396,11 @@ router.post('/forgot-password', async (req: Request, res: Response): Promise<voi
     }
 
     const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-    const updateOtp = db.prepare('UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?');
-    await updateOtp.run(otp, otpExpires, user.id);
+    await db.prepare('UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?')
+      .run(otpHash, otpExpires, user.id);
 
     let emailSent = false;
     try {
@@ -392,7 +421,7 @@ router.post('/forgot-password', async (req: Request, res: Response): Promise<voi
 });
 
 // 5. Verify OTP for Passwordless Sign-in / Reset
-router.post('/verify-otp', async (req: Request, res: Response): Promise<void> => {
+router.post('/verify-otp', otpLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, otp } = req.body;
     if (!email || !otp) {
@@ -400,7 +429,7 @@ router.post('/verify-otp', async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const cleanOtp = String(otp).trim();
 
     const getUser = db.prepare('SELECT * FROM users WHERE email = ?');
@@ -408,6 +437,11 @@ router.post('/verify-otp', async (req: Request, res: Response): Promise<void> =>
 
     if (!user) {
       res.status(404).json({ error: 'Account not found' });
+      return;
+    }
+
+    if (user.otp_locked_until && Date.now() < new Date(user.otp_locked_until).getTime()) {
+      res.status(429).json({ error: 'Too many failed verification attempts. Please wait 15 minutes or request a new code.' });
       return;
     }
 
@@ -421,18 +455,22 @@ router.post('/verify-otp', async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    if (user.otp_code !== cleanOtp) {
+    if (!verifyOtpHash(cleanOtp, user.otp_code)) {
+      const nextAttempts = Number(user.otp_attempts || 0) + 1;
+      const lockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null;
+      await db.prepare('UPDATE users SET otp_attempts = ?, otp_locked_until = ? WHERE id = ?')
+        .run(nextAttempts, lockedUntil, user.id);
       res.status(400).json({ error: 'Invalid verification code. Please check and try again.' });
       return;
     }
 
     // Verified: clear OTP and set is_verified to 1
-    const updateUser = db.prepare('UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL WHERE id = ?');
-    await updateUser.run(user.id);
+    await db.prepare('UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?')
+      .run(user.id);
 
     const token = jwt.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 
@@ -463,7 +501,7 @@ router.post('/verify-otp', async (req: Request, res: Response): Promise<void> =>
 });
 
 // 6. Login User
-router.post('/login', async (req: Request, res: Response): Promise<void> => {
+router.post('/login', authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
 
@@ -472,7 +510,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const getUser = db.prepare('SELECT * FROM users WHERE email = ?');
     const user = (await getUser.get(normalizedEmail)) as any;
 
@@ -488,18 +526,19 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const isMatch = await bcrypt.compare(password, user.password_hash || '');
+    const isMatch = await bcrypt.compare(String(password), user.password_hash || '');
     if (!isMatch) {
       res.status(401).json({ error: 'Invalid email or password' });
       return;
     }
 
-    // If account was created via signup but not verified yet, send a fresh OTP and prompt verification
+    // If account was created via signup but not verified yet, send a fresh hashed OTP
     if (user.is_verified === 0) {
       const otp = generateSixDigitOtp();
+      const otpHash = hashOtp(otp);
       const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      const updateOtp = db.prepare('UPDATE users SET otp_code = ?, otp_expires = ? WHERE id = ?');
-      await updateOtp.run(otp, otpExpires, user.id);
+      await db.prepare('UPDATE users SET otp_code = ?, otp_expires = ?, otp_attempts = 0, otp_locked_until = NULL WHERE id = ?')
+        .run(otpHash, otpExpires, user.id);
       let emailSent = false;
       try {
         emailSent = await sendOtpEmail(normalizedEmail, otp, 'signup');
@@ -518,7 +557,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
     const token = jwt.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 
@@ -548,56 +587,58 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// 7. Google Sign-In Route (Supports Packwise tokenId OAuth access token and GSI ID Token JWT)
-router.post('/google', async (req: Request, res: Response): Promise<void> => {
+// 7. Google Sign-In Route (Cryptographically verified via Google endpoints; raw unverified claims rejected)
+router.post('/google', authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { tokenId, credential, email, name, picture, sub } = req.body;
+    const { tokenId, credential } = req.body;
 
-    let userEmail = email ? String(email).toLowerCase().trim() : '';
-    let userName = name ? String(name).trim() : '';
-    let userAvatar = picture || '';
-    let googleId = sub || '';
+    let userEmail = '';
+    let userName = '';
+    let userAvatar = '';
+    let googleId = '';
+    let isVerifiedEmail = false;
 
-    // If client supplied Google OAuth Access Token (Packwise approach: { tokenId: access_token })
+    // Option A: Google OAuth Access Token verified with Google userinfo API
     const accessToken = tokenId || (req.headers.authorization?.startsWith('Bearer ya29.') ? req.headers.authorization.slice(7) : null);
     if (accessToken && typeof accessToken === 'string' && accessToken.length > 20) {
-      try {
-        const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+      const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
 
-        if (googleRes.ok) {
-          const profile: any = await googleRes.json();
-          if (profile.email) userEmail = profile.email.toLowerCase().trim();
-          if (profile.name) userName = profile.name.trim();
-          if (profile.picture) userAvatar = profile.picture;
-          if (profile.sub) googleId = profile.sub;
-        } else {
-          console.warn('Google userinfo fetch responded with status:', googleRes.status);
+      if (googleRes.ok) {
+        const profile: any = await googleRes.json();
+        if (profile.email && profile.email_verified !== false) {
+          userEmail = String(profile.email).toLowerCase().trim();
+          userName = String(profile.name || '').trim();
+          userAvatar = String(profile.picture || '');
+          googleId = String(profile.sub || '');
+          isVerifiedEmail = true;
         }
-      } catch (oauthErr) {
-        console.warn('Google OAuth token verification failed:', oauthErr);
       }
     }
 
-    // If client provided a Google ID token credential (JWT)
-    if (!userEmail && credential && typeof credential === 'string') {
-      try {
-        const parts = credential.split('.');
-        if (parts.length === 3) {
-          const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf-8'));
-          if (payload.email) userEmail = payload.email.toLowerCase().trim();
-          if (payload.name) userName = payload.name.trim();
-          if (payload.picture) userAvatar = payload.picture;
-          if (payload.sub) googleId = payload.sub;
+    // Option B: Google ID Token JWT verified strictly via Google tokeninfo endpoint (never trusting raw unsigned JWT decode)
+    if (!isVerifiedEmail && credential && typeof credential === 'string') {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+      );
+      if (tokenInfoRes.ok) {
+        const info: any = await tokenInfoRes.json();
+        const expectedClientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
+        const audValid = !expectedClientId || info.aud === expectedClientId;
+        const emailVerified = info.email_verified === true || info.email_verified === 'true';
+        if (audValid && emailVerified && info.email) {
+          userEmail = String(info.email).toLowerCase().trim();
+          userName = String(info.name || '').trim();
+          userAvatar = String(info.picture || '');
+          googleId = String(info.sub || '');
+          isVerifiedEmail = true;
         }
-      } catch (decodeErr) {
-        console.warn('Failed to parse Google JWT payload:', decodeErr);
       }
     }
 
-    if (!userEmail) {
-      res.status(400).json({ error: 'Valid Google account email is required' });
+    if (!isVerifiedEmail || !userEmail) {
+      res.status(401).json({ error: 'Unable to verify Google identity token' });
       return;
     }
 
@@ -605,28 +646,25 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
       userName = userEmail.split('@')[0];
     }
 
-    // Check if user already exists
     const getUser = db.prepare('SELECT * FROM users WHERE email = ? OR (google_id IS NOT NULL AND google_id = ?)');
     let user = (await getUser.get(userEmail, googleId || 'none')) as any;
 
     if (!user) {
-      const id = `user_g_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const id = `user_g_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
       const created_at = new Date().toISOString();
-      const insertUser = db.prepare(`
+      await db.prepare(`
         INSERT INTO users (id, email, password_hash, name, avatar_url, google_id, is_verified, created_at)
         VALUES (?, ?, ?, ?, ?, ?, 1, ?)
-      `);
-      await insertUser.run(id, userEmail, '', userName, userAvatar, googleId, created_at);
+      `).run(id, userEmail, '', userName, userAvatar, googleId, created_at);
       user = { id, email: userEmail, name: userName, avatar_url: userAvatar, google_id: googleId, is_verified: 1 };
     } else {
-      const updateStmt = db.prepare(`
+      await db.prepare(`
         UPDATE users 
         SET avatar_url = COALESCE(?, avatar_url),
             google_id = COALESCE(?, google_id),
             is_verified = 1
         WHERE id = ?
-      `);
-      await updateStmt.run(userAvatar || user.avatar_url, googleId || user.google_id, user.id);
+      `).run(userAvatar || user.avatar_url, googleId || user.google_id, user.id);
       if (userAvatar) user.avatar_url = userAvatar;
       if (googleId) user.google_id = googleId;
       user.is_verified = 1;
@@ -634,7 +672,7 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
 
     const token = jwt.sign(
       { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 

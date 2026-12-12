@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { db } from '../db';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'recall_super_secret_jwt_key_2026_dev';
+import { getJwtSecret } from '../config/security';
 
 export interface AuthUser {
   id: string;
@@ -15,13 +14,19 @@ export interface AuthRequest extends Request {
 }
 
 export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
-  // Allow token via Authorization header OR query param for image streams
+  // Only allow query param token on image streaming endpoints; require Bearer header everywhere else
   let token: string | undefined;
 
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     token = authHeader.substring(7);
-  } else if (req.query && typeof req.query.token === 'string') {
+  } else if (
+    req.method === 'GET' &&
+    req.baseUrl.endsWith('/screenshots') &&
+    req.path.startsWith('/image/') &&
+    req.query &&
+    typeof req.query.token === 'string'
+  ) {
     token = req.query.token;
   }
 
@@ -31,55 +36,54 @@ export async function authMiddleware(req: AuthRequest, res: Response, next: Next
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthUser;
+    const decoded = jwt.verify(token, getJwtSecret()) as AuthUser;
+    if (!decoded?.id) {
+      res.status(401).json({ error: 'Unauthorized: Invalid token payload' });
+      return;
+    }
     req.user = decoded;
 
-    // Self-healing user persistence across serverless container cold starts
-    if (decoded?.id) {
-      try {
-        const checkUser = db.prepare('SELECT id, email FROM users WHERE id = ?');
-        const userExists = (await checkUser.get(decoded.id)) as any;
-        if (!userExists) {
-          if (decoded.email) {
-            const checkEmail = db.prepare('SELECT id FROM users WHERE email = ?');
-            const existingByEmail = (await checkEmail.get(decoded.email)) as any;
-            if (existingByEmail) {
-              // Reconcile user ID across instances so user's existing screenshots remain accessible
-              try {
-                await db.prepare('UPDATE screenshots SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
-                await db.prepare('UPDATE extracted_messages SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
-                await db.prepare('UPDATE game_results SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
-              } catch {}
-              await db.prepare('UPDATE users SET id = ?, name = COALESCE(?, name) WHERE email = ?')
-                .run(decoded.id, decoded.name || null, decoded.email);
-            } else {
-              const insertUser = db.prepare(`
-                INSERT OR REPLACE INTO users (id, email, password_hash, name, is_verified, created_at)
-                VALUES (?, ?, '', ?, 1, ?)
-              `);
-              await insertUser.run(
-                decoded.id,
-                decoded.email,
-                decoded.name || 'Recall User',
-                new Date().toISOString()
-              );
-            }
+    // Self-healing user persistence across serverless ephemeral storage without overwriting existing rows
+    try {
+      const checkUser = db.prepare('SELECT id, email FROM users WHERE id = ?');
+      const userExists = (await checkUser.get(decoded.id)) as any;
+      if (!userExists) {
+        if (decoded.email) {
+          const checkEmail = db.prepare('SELECT id FROM users WHERE email = ?');
+          const existingByEmail = (await checkEmail.get(decoded.email.toLowerCase().trim())) as any;
+          if (existingByEmail) {
+            try {
+              await db.prepare('UPDATE screenshots SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
+              await db.prepare('UPDATE extracted_messages SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
+              await db.prepare('UPDATE game_results SET user_id = ? WHERE user_id = ?').run(decoded.id, existingByEmail.id);
+            } catch {}
+            await db.prepare('UPDATE users SET id = ?, name = COALESCE(?, name) WHERE email = ?')
+              .run(decoded.id, decoded.name || null, decoded.email.toLowerCase().trim());
           } else {
-            const insertUser = db.prepare(`
-              INSERT OR REPLACE INTO users (id, email, password_hash, name, is_verified, created_at)
+            await db.prepare(`
+              INSERT OR IGNORE INTO users (id, email, password_hash, name, is_verified, created_at)
               VALUES (?, ?, '', ?, 1, ?)
-            `);
-            await insertUser.run(
+            `).run(
               decoded.id,
-              `${decoded.id}@recall.local`,
+              decoded.email.toLowerCase().trim(),
               decoded.name || 'Recall User',
               new Date().toISOString()
             );
           }
+        } else {
+          await db.prepare(`
+            INSERT OR IGNORE INTO users (id, email, password_hash, name, is_verified, created_at)
+            VALUES (?, ?, '', ?, 1, ?)
+          `).run(
+            decoded.id,
+            `${decoded.id}@recall.local`,
+            decoded.name || 'Recall User',
+            new Date().toISOString()
+          );
         }
-      } catch (dbErr) {
-        console.warn('Could not ensure user record in DB:', dbErr);
       }
+    } catch (dbErr) {
+      console.warn('Could not ensure user record in DB:', dbErr);
     }
 
     next();

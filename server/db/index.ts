@@ -41,7 +41,7 @@ function getLocalDb() {
 
     const DB_PATH = path.join(DB_DIR, 'recall.db');
     localDb = new DatabaseSync(DB_PATH);
-    localDb.exec('PRAGMA foreign_keys = OFF;');
+    localDb.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = OFF;');
     return localDb;
   } catch (err) {
     console.warn('Local SQLite unavailable or failed to initialize:', err);
@@ -141,6 +141,8 @@ const SCHEMA_DDL = `
     is_verified INTEGER DEFAULT 1,
     otp_code TEXT,
     otp_expires TEXT,
+    otp_attempts INTEGER DEFAULT 0,
+    otp_locked_until TEXT,
     subscription_tier TEXT DEFAULT 'free',
     subscription_status TEXT DEFAULT 'active',
     subscription_plan TEXT DEFAULT 'free',
@@ -295,6 +297,8 @@ export async function initDatabase(): Promise<void> {
     'ALTER TABLE users ADD COLUMN next_billing_at TEXT',
     'ALTER TABLE users ADD COLUMN ai_queries_today INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN ai_queries_reset_at TEXT',
+    'ALTER TABLE users ADD COLUMN otp_attempts INTEGER DEFAULT 0',
+    'ALTER TABLE users ADD COLUMN otp_locked_until TEXT',
     'ALTER TABLE subscriptions ADD COLUMN mandate_id TEXT',
     'ALTER TABLE subscriptions ADD COLUMN razorpay_subscription_id TEXT',
     'ALTER TABLE subscriptions ADD COLUMN trial_start TEXT',

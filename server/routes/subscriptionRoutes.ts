@@ -1,10 +1,8 @@
 import { Router, Response } from 'express';
-import jwt from 'jsonwebtoken';
 import { db } from '../db';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { buildUserProfile } from './authRoutes';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'recall_super_secret_jwt_key_2026_dev';
+import { createRateLimiter } from '../config/security';
 import { processRecurringDeductions } from '../services/autopayService';
 import {
   isRazorpayConfigured,
@@ -15,6 +13,20 @@ import {
 } from '../services/razorpayService';
 
 const router = Router();
+
+const paymentLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Too many subscription or payment requests. Please wait a few minutes.',
+  keyPrefix: 'recall-payment',
+});
+
+const PLAN_PRICES_PAISE: Record<string, { tier: 'basic' | 'pro'; amountInr: number; amountPaise: number; durationDays: number }> = {
+  basic_monthly: { tier: 'basic', amountInr: 39, amountPaise: 3900, durationDays: 30 },
+  basic_annual: { tier: 'basic', amountInr: 349, amountPaise: 34900, durationDays: 365 },
+  pro_monthly: { tier: 'pro', amountInr: 77, amountPaise: 7700, durationDays: 30 },
+  pro_annual: { tier: 'pro', amountInr: 700, amountPaise: 70000, durationDays: 365 },
+};
 
 const FREE_SCREENSHOT_LIMIT = 50;
 const FREE_DAILY_AI_LIMIT = 5;
@@ -422,18 +434,15 @@ router.post('/cancel-autopay', authMiddleware, async (req: AuthRequest, res: Res
   }
 });
 
-// 5. Razorpay Webhook for Real Gateway Events
+// 5. Razorpay Webhook for Real Gateway Events (Strictly requires valid HMAC signature)
 router.post('/webhook', async (req, res: Response): Promise<void> => {
   try {
     const signature = req.headers['x-razorpay-signature'] as string;
     const bodyStr = JSON.stringify(req.body);
 
-    if (signature && isRazorpayConfigured()) {
-      const isValid = verifyWebhookSignature(bodyStr, signature);
-      if (!isValid) {
-        res.status(400).json({ error: 'Invalid webhook signature' });
-        return;
-      }
+    if (!signature || !process.env.RAZORPAY_WEBHOOK_SECRET || !verifyWebhookSignature(bodyStr, signature)) {
+      res.status(401).json({ error: 'Invalid or missing webhook signature' });
+      return;
     }
 
     const event = req.body?.event;
@@ -518,30 +527,17 @@ router.post('/restore', authMiddleware, async (req: AuthRequest, res: Response):
   }
 });
 
-// 7. Razorpay Standard Checkout - Create Order
-router.post('/create-order', async (req: AuthRequest, res: Response): Promise<void> => {
+// 7. Razorpay Standard Checkout - Create Order (Authenticated, server-enforced plan pricing)
+router.post('/create-order', paymentLimiter, authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { amount, currency = 'INR', receipt, plan = 'pro_annual' } = req.body;
-    let userId = req.body.user_id;
-    let userEmail = req.body.email || '';
-    let userName = req.body.name || '';
+    const { currency = 'INR', receipt, plan = 'pro_annual' } = req.body;
+    const userId = req.user!.id;
+    const userEmail = req.user!.email || '';
+    const userName = req.user!.name || '';
 
-    // Extract user from authorization bearer token if present
-    if (req.headers.authorization?.startsWith('Bearer ')) {
-      try {
-        const token = req.headers.authorization.substring(7);
-        const decoded = jwt.verify(token, JWT_SECRET) as any;
-        if (decoded?.id) {
-          userId = decoded.id;
-          userEmail = decoded.email || userEmail;
-          userName = decoded.name || userName;
-        }
-      } catch {}
-    }
-
-    const numAmount = Number(amount);
-    if (!numAmount || isNaN(numAmount) || numAmount < 100) {
-      res.status(400).json({ error: 'Amount must be at least 100 paise (₹1)' });
+    const planSpec = PLAN_PRICES_PAISE[String(plan)];
+    if (!planSpec) {
+      res.status(400).json({ error: 'Invalid subscription plan selected.' });
       return;
     }
 
@@ -554,13 +550,13 @@ router.post('/create-order', async (req: AuthRequest, res: Response): Promise<vo
     }
 
     const orderOptions = {
-      amount: Math.round(numAmount),
-      currency: String(currency || 'INR').toUpperCase(),
-      receipt: String(receipt || `rcpt_${Date.now()}`),
+      amount: planSpec.amountPaise,
+      currency: String(currency || 'INR').toUpperCase().slice(0, 3),
+      receipt: String(receipt || `rcpt_${Date.now()}`).slice(0, 40),
       notes: {
-        user_id: String(userId || ''),
-        user_email: String(userEmail || ''),
-        user_name: String(userName || ''),
+        user_id: String(userId),
+        user_email: String(userEmail),
+        user_name: String(userName),
         plan: String(plan),
       },
     };
@@ -568,18 +564,15 @@ router.post('/create-order', async (req: AuthRequest, res: Response): Promise<vo
     const order = await client.orders.create(orderOptions);
 
     // Track order in subscriptions table
-    if (userId) {
-      try {
-        const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-        const targetTier = String(plan).startsWith('basic') ? 'basic' : 'pro';
-        await db.prepare(`
-          INSERT INTO subscriptions (
-            id, user_id, tier, plan, amount, currency, status, payment_method, razorpay_subscription_id, created_at
-          ) VALUES (?, ?, ?, ?, ?, 'INR', 'created', 'Razorpay Standard Checkout', ?, ?)
-        `).run(subId, userId, targetTier, plan, Math.round(numAmount / 100), order.id, new Date().toISOString());
-      } catch (trackErr) {
-        console.warn('Order subscription tracking note:', trackErr);
-      }
+    try {
+      const subId = `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      await db.prepare(`
+        INSERT INTO subscriptions (
+          id, user_id, tier, plan, amount, currency, status, payment_method, razorpay_subscription_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, 'INR', 'created', 'Razorpay Standard Checkout', ?, ?)
+      `).run(subId, userId, planSpec.tier, plan, planSpec.amountInr, order.id, new Date().toISOString());
+    } catch (trackErr) {
+      console.warn('Order subscription tracking note:', trackErr);
     }
 
     res.json({
@@ -597,16 +590,14 @@ router.post('/create-order', async (req: AuthRequest, res: Response): Promise<vo
   }
 });
 
-// 8. Razorpay Standard Checkout - Verify Signature
-router.post('/verify-payment', async (req: AuthRequest, res: Response): Promise<void> => {
+// 8. Razorpay Standard Checkout - Verify Signature (Authenticated + server-verified order amount & ownership)
+router.post('/verify-payment', paymentLimiter, authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
       plan = 'pro_annual',
-      user_id,
-      email,
     } = req.body;
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -617,11 +608,17 @@ router.post('/verify-payment', async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    // Algorithm HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET)
+    const planSpec = PLAN_PRICES_PAISE[String(plan)];
+    if (!planSpec) {
+      res.status(400).json({ success: false, error: 'Invalid subscription plan.' });
+      return;
+    }
+
+    // Algorithm HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET) using timingSafeEqual
     const isValid = verifyRazorpayOrderSignature(
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature
+      String(razorpay_order_id),
+      String(razorpay_payment_id),
+      String(razorpay_signature)
     );
 
     if (!isValid) {
@@ -632,42 +629,45 @@ router.post('/verify-payment', async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    // Determine target user ID
-    let targetUserId = user_id;
+    const targetUserId = req.user!.id;
 
-    if (!targetUserId && req.headers.authorization?.startsWith('Bearer ')) {
-      try {
-        const token = req.headers.authorization.substring(7);
-        const decoded = jwt.verify(token, JWT_SECRET) as any;
-        if (decoded?.id) targetUserId = decoded.id;
-      } catch {}
+    // Cross-check the Razorpay order on Razorpay's API so price/ownership tampering is impossible
+    const client = getRazorpayClient();
+    if (client) {
+      const order = await client.orders.fetch(String(razorpay_order_id));
+      if (order?.notes?.user_id && String(order.notes.user_id) !== targetUserId) {
+        res.status(403).json({
+          success: false,
+          error: 'Order does not belong to the authenticated account.',
+        });
+        return;
+      }
+      if (Number(order.amount) !== planSpec.amountPaise) {
+        res.status(400).json({
+          success: false,
+          error: 'Paid order amount does not match selected plan price.',
+        });
+        return;
+      }
     }
 
-    if (!targetUserId) {
-      try {
-        const subRow = (await db.prepare('SELECT user_id FROM subscriptions WHERE razorpay_subscription_id = ?').get(razorpay_order_id)) as any;
-        if (subRow?.user_id) targetUserId = subRow.user_id;
-      } catch {}
-    }
-
-    if (!targetUserId && email) {
-      const user = (await db.prepare('SELECT id FROM users WHERE email = ?').get(email)) as any;
-      if (user) targetUserId = user.id;
-    }
-
-    if (!targetUserId) {
-      res.status(400).json({
+    // Prevent order replay across accounts
+    const existingOrder = (await db
+      .prepare("SELECT user_id, status FROM subscriptions WHERE razorpay_subscription_id = ? AND status = 'active'")
+      .get(razorpay_order_id)) as any;
+    if (existingOrder && existingOrder.user_id !== targetUserId) {
+      res.status(409).json({
         success: false,
-        error: 'Could not associate payment with a user account.',
+        error: 'This payment order has already been redeemed.',
       });
       return;
     }
 
-    const targetTier = String(plan).startsWith('basic') ? 'basic' : 'pro';
+    const now = new Date();
+    const targetTier = planSpec.tier;
     const isAnnual = String(plan).includes('annual');
-    const durationDays = isAnnual ? 365 : 30;
-    const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-    const planAmount = plan === 'pro_annual' ? 700 : plan === 'pro_monthly' ? 77 : plan === 'basic_annual' ? 349 : 39;
+    const expiresAt = new Date(now.getTime() + planSpec.durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const planAmount = planSpec.amountInr;
 
     // 1. Update user record
     await db.prepare(`

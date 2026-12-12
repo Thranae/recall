@@ -1,5 +1,6 @@
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
+import { safeEqualHex } from '../config/security';
 
 let razorpayInstance: Razorpay | null = null;
 
@@ -42,7 +43,7 @@ export function verifyRazorpayOrderSignature(
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
 
-  return expectedSignature === signature;
+  return safeEqualHex(expectedSignature, signature);
 }
 
 export function verifyRazorpayPaymentSignature(
@@ -58,7 +59,7 @@ export function verifyRazorpayPaymentSignature(
     .update(`${paymentId}|${subscriptionId}`)
     .digest('hex');
 
-  return expectedSignature === signature;
+  return safeEqualHex(expectedSignature, signature);
 }
 
 export function verifyWebhookSignature(body: string, signature: string): boolean {
@@ -70,6 +71,6 @@ export function verifyWebhookSignature(body: string, signature: string): boolean
     .update(body)
     .digest('hex');
 
-  return expectedSignature === signature;
+  return safeEqualHex(expectedSignature, signature);
 }
 

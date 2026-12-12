@@ -19,6 +19,18 @@ const UPLOADS_BASE = isVercel
   ? path.resolve('/tmp', 'recall-uploads')
   : path.resolve(process.cwd(), process.env.STORAGE_PATH || './uploads');
 
+function resolveSafeUploadPath(storageKey: string): string | null {
+  if (!storageKey || typeof storageKey !== 'string') return null;
+  const resolved = path.resolve(UPLOADS_BASE, storageKey);
+  const baseWithSep = UPLOADS_BASE.endsWith(path.sep) ? UPLOADS_BASE : UPLOADS_BASE + path.sep;
+  if (resolved !== UPLOADS_BASE && !resolved.startsWith(baseWithSep)) {
+    return null;
+  }
+  return resolved;
+}
+
+const VALID_CATEGORIES = new Set(['unprocessed', 'chat', 'game', 'product', 'poster_document', 'other']);
+
 try {
   if (!fs.existsSync(UPLOADS_BASE)) {
     fs.mkdirSync(UPLOADS_BASE, { recursive: true });
@@ -402,7 +414,7 @@ router.post('/duplicates/clean', authMiddleware, async (req: AuthRequest, res: R
       const row = (await getScreenshot.get(id, userId, userEmail)) as any;
       if (!row) continue;
 
-      await db.prepare('DELETE FROM screenshots WHERE id = ?').run(id);
+      await db.prepare('DELETE FROM screenshots WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != \'\')))').run(id, userId, userEmail);
       await db.prepare('DELETE FROM extracted_messages WHERE screenshot_id = ?').run(id);
       await db.prepare('DELETE FROM game_results WHERE screenshot_id = ?').run(id);
       try {
@@ -411,8 +423,8 @@ router.post('/duplicates/clean', authMiddleware, async (req: AuthRequest, res: R
 
       if (row.storage_key) {
         try {
-          const filePath = path.join(UPLOADS_BASE, row.storage_key);
-          if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+          const filePath = resolveSafeUploadPath(row.storage_key);
+          if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
         } catch {}
       }
       deletedCount++;
@@ -534,12 +546,12 @@ router.post('/clutter/purge', authMiddleware, async (req: AuthRequest, res: Resp
 
       if (row.storage_key) {
         try {
-          const filePath = path.join(UPLOADS_BASE, row.storage_key);
-          if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+          const filePath = resolveSafeUploadPath(row.storage_key);
+          if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
         } catch {}
       }
 
-      await db.prepare('DELETE FROM screenshots WHERE id = ?').run(id);
+      await db.prepare('DELETE FROM screenshots WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != \'\')))').run(id, userId, userEmail);
       try {
         await db.prepare('DELETE FROM screenshots_fts WHERE screenshot_id = ?').run(id);
       } catch {}
@@ -619,11 +631,10 @@ router.get('/:id', authMiddleware, async (req: AuthRequest, res: Response): Prom
   }
 });
 
-// 4. Secure Private Image Streaming (Token Authenticated)
+// 4. Secure Private Image Streaming (Token Authenticated, non-public cache & nosniff)
 router.get('/image/:id', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', '*');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   try {
     const userId = req.user!.id;
@@ -647,9 +658,9 @@ router.get('/image/:id', authMiddleware, async (req: AuthRequest, res: Response)
       : (row.original_filename || `screenshot-${id}.png`);
     const cleanFilename = requestedFilename.replace(/["\r\n]/g, '');
 
-    const fullPath = path.join(UPLOADS_BASE, row.storage_key);
+    const fullPath = resolveSafeUploadPath(row.storage_key);
     let imgBuffer: Buffer | null = null;
-    if (fs.existsSync(fullPath)) {
+    if (fullPath && fs.existsSync(fullPath)) {
       imgBuffer = fs.readFileSync(fullPath);
     } else if (row.image_data) {
       imgBuffer = Buffer.from(row.image_data, 'base64');
@@ -665,28 +676,28 @@ router.get('/image/:id', authMiddleware, async (req: AuthRequest, res: Response)
       try {
         const converted = await ensureWebCompatibleImage(imgBuffer, row.mime_type);
         imgBuffer = converted.buffer;
-        if (fs.existsSync(fullPath)) {
+        if (fullPath && fs.existsSync(fullPath)) {
           try {
             fs.writeFileSync(fullPath, converted.buffer);
           } catch {}
         }
         try {
           await db
-            .prepare('UPDATE screenshots SET mime_type = ?, file_size = ?, image_data = ?, updated_at = ? WHERE id = ?')
+            .prepare('UPDATE screenshots SET mime_type = ?, file_size = ?, image_data = ?, updated_at = ? WHERE id = ? AND user_id = ?')
             .run(
               converted.mimeType,
               converted.buffer.length,
               converted.buffer.toString('base64'),
               new Date().toISOString(),
-              id
+              id,
+              userId
             );
         } catch (persistErr) {
           console.warn('Could not persist converted JPEG back to DB:', persistErr);
         }
         res.setHeader('Content-Type', converted.mimeType);
         res.setHeader('Content-Disposition', `inline; filename="${cleanFilename}"; filename*=UTF-8''${encodeURIComponent(cleanFilename)}`);
-        res.setHeader('Cache-Control', 'public, max-age=86400');
-        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'private, max-age=3600, no-transform');
         res.send(converted.buffer);
         return;
       } catch (convErr) {
@@ -695,10 +706,12 @@ router.get('/image/:id', authMiddleware, async (req: AuthRequest, res: Response)
     }
 
     const contentType = detectImageMimeType(imgBuffer, row.mime_type);
+    if (contentType.includes('svg')) {
+      res.setHeader('Content-Security-Policy', 'sandbox');
+    }
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Disposition', `inline; filename="${cleanFilename}"; filename*=UTF-8''${encodeURIComponent(cleanFilename)}`);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'private, max-age=3600, no-transform');
     res.send(imgBuffer);
   } catch (err: any) {
     console.error('Image streaming error:', err);
@@ -719,12 +732,14 @@ router.patch('/:id/metadata', authMiddleware, async (req: AuthRequest, res: Resp
       SELECT id, user_id FROM screenshots 
       WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
     `);
-    const existing = await getScreenshot.get(id, userId, userEmail || userId);
+    const existing = (await getScreenshot.get(id, userId, userEmail || userId)) as any;
 
     if (!existing) {
       res.status(404).json({ error: 'Screenshot not found or access denied' });
       return;
     }
+
+    const safeCategory = category && VALID_CATEGORIES.has(String(category)) ? String(category) : null;
 
     const updateStmt = db.prepare(`
       UPDATE screenshots 
@@ -734,16 +749,17 @@ router.patch('/:id/metadata', authMiddleware, async (req: AuthRequest, res: Resp
         visual_description = COALESCE(?, visual_description),
         tags = COALESCE(?, tags),
         updated_at = ?
-      WHERE id = ?
+      WHERE id = ? AND user_id = ?
     `);
 
     await updateStmt.run(
       newFilename,
-      category || null,
+      safeCategory,
       visual_description || null,
-      tags ? JSON.stringify(tags) : null,
+      Array.isArray(tags) ? JSON.stringify(tags.slice(0, 30)) : null,
       new Date().toISOString(),
-      id
+      id,
+      existing.user_id
     );
 
     res.json({ message: 'Metadata updated successfully', original_filename: newFilename });
@@ -771,9 +787,9 @@ router.delete('/:id', authMiddleware, async (req: AuthRequest, res: Response): P
       return;
     }
 
-    // Delete image file from storage
-    const fullPath = path.join(UPLOADS_BASE, row.storage_key);
-    if (fs.existsSync(fullPath)) {
+    // Delete image file from storage safely
+    const fullPath = resolveSafeUploadPath(row.storage_key);
+    if (fullPath && fs.existsSync(fullPath)) {
       try {
         fs.unlinkSync(fullPath);
       } catch (e) {
@@ -781,13 +797,16 @@ router.delete('/:id', authMiddleware, async (req: AuthRequest, res: Response): P
       }
     }
 
-    // Delete from DB (foreign keys cascade will remove messages, games, and fts)
-    const deleteScreenshot = db.prepare('DELETE FROM screenshots WHERE id = ? AND user_id = ?');
-    await deleteScreenshot.run(id, userId);
+    // Delete from DB scoped to owner (including email-matched legacy IDs)
+    await db.prepare(`
+      DELETE FROM screenshots 
+      WHERE id = ? AND (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
+    `).run(id, userId, userEmail || userId);
+    await db.prepare('DELETE FROM extracted_messages WHERE screenshot_id = ?').run(id);
+    await db.prepare('DELETE FROM game_results WHERE screenshot_id = ?').run(id);
 
     try {
-      const deleteFts = db.prepare('DELETE FROM screenshots_fts WHERE screenshot_id = ? AND user_id = ?');
-      await deleteFts.run(id, userId);
+      await db.prepare('DELETE FROM screenshots_fts WHERE screenshot_id = ?').run(id);
     } catch {}
 
     res.json({ message: 'Screenshot and derived records deleted successfully' });

@@ -15,20 +15,38 @@ import screenshotRoutes from './routes/screenshotRoutes';
 import searchRoutes from './routes/searchRoutes';
 import testDataRoutes from './routes/testDataRoutes';
 import subscriptionRoutes from './routes/subscriptionRoutes';
+import { securityHeaders, isOriginAllowed, createRateLimiter } from './config/security';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
 // Initialize Database & Tables
 initDatabase();
 
-// Global Middleware
+// Global Security & Middleware
+app.use(securityHeaders);
 app.use(cors({
-  origin: true,
+  origin(origin, callback) {
+    if (isOriginAllowed(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    }
+  },
   credentials: true,
 }));
-app.use(express.json({ limit: '150mb' }));
-app.use(express.urlencoded({ extended: true, limit: '150mb' }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+const apiLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  message: 'Too many requests from this IP. Please slow down.',
+  keyPrefix: 'recall-api',
+});
+app.use('/api', apiLimiter);
 
 // Health Check
 app.get('/api/health', (_req, res) => {
