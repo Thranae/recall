@@ -52,7 +52,7 @@
     "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
+    "@types/bcryptjs": "^3.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/heic-convert": "^2.1.1",
