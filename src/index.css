@@ -469,23 +469,18 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(242, 248, 255, 0.12) 52%,
-    rgba(255, 255, 255, 0.20) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(242, 248, 255, 0.06) 52%,
+    rgba(232, 244, 255, 0.14) 100%
   ) !important;
   backdrop-filter: blur(5px) saturate(185%) brightness(1.04);
-  -webkit-backdrop-filter: blur(5px) saturate(185%) brightness(1.04);
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
   box-shadow:
-    0 14px 36px -8px rgba(15, 35, 75, 0.14),
+    0 14px 36px -8px rgba(15, 35, 75, 0.15),
     0 2px 6px rgba(0, 0, 0, 0.04),
-    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2px 5px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 2px 0 rgba(52, 120, 246, 0.12) !important;
+    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px 0 rgba(255, 255, 255, 0.48) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -518,8 +513,9 @@ input, textarea {
     inset 0 -2px 4px 0 rgba(52, 120, 246, 0.09) !important;
 }
 
-/* 3. EXPO-STYLE AIRY LIQUID GLASS FILTER CHIPS (CRYSTAL CLEAR DROPLETS) */
+/* 3. EXPO-STYLE AIRY LIQUID GLASS FILTER CHIPS (CRYSTAL CLEAR iOS 27 DROPLETS) */
 .liquid-filter-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -527,25 +523,20 @@ input, textarea {
   height: 40px;
   border-radius: 9999px;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(242, 248, 255, 0.10) 55%,
-    rgba(220, 238, 255, 0.18) 100%
+    180deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(232, 245, 255, 0.11) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   box-shadow:
-    0 8px 18px -4px rgba(15, 35, 75, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 4px rgba(255, 255, 255, 0.45),
-    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
+    0 10px 24px -6px rgba(15, 35, 75, 0.14),
+    0 2px 6px rgba(15, 35, 75, 0.05),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.48) !important;
   color: #172B4D;
-  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -673,23 +664,18 @@ input, textarea {
 .liquid-glass-pill {
   position: relative;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(242, 248, 255, 0.10) 52%,
-    rgba(220, 238, 255, 0.18) 100%
+    180deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(232, 245, 255, 0.11) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   box-shadow:
-    0 8px 18px -4px rgba(15, 35, 75, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 4px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
+    0 8px 20px -4px rgba(15, 35, 75, 0.14),
+    0 2px 4px rgba(15, 35, 75, 0.04),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.48) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
@@ -778,71 +764,80 @@ input, textarea {
   outline: none;
 }
 
-/* 8. TOP NAVBAR — CLEAR WATER-LIQUID IOS 26 CAPSULE */
+/* 8. TOP NAVBAR — CLEAR WATER-LIQUID IOS 27 CAPSULE */
 .top-glass-bar,
 .top-liquid-nav {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(242, 248, 255, 0.06) 50%,
-    rgba(224, 239, 255, 0.14) 100%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    rgba(232, 245, 255, 0.11) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 32px !important;
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-left-color: rgba(255, 255, 255, 0.90) !important;
-  border-right-color: rgba(255, 255, 255, 0.78) !important;
-  border-bottom-width: 1.5px !important;
-  border-bottom-color: rgba(147, 197, 253, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   box-shadow:
-    0 18px 44px -8px rgba(15, 35, 75, 0.16),
-    0 4px 12px rgba(52, 120, 246, 0.09),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    inset 1.5px 0 3px rgba(255, 255, 255, 0.72),
-    inset -1.5px 0 3px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 8px rgba(255, 255, 255, 0.42),
-    inset 0 -1.5px 4px rgba(52, 120, 246, 0.16) !important;
+    0 16px 40px -8px rgba(15, 35, 75, 0.18),
+    0 4px 12px rgba(15, 35, 75, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.52) !important;
 }
 
 .top-glass-bar h1,
 .top-glass-bar button,
 .nav-glass-bar span {
-  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
 }
 
-/* 9. BOTTOM NAVIGATION BAR — CLEAR WATER-LIQUID IOS 26 DOCK */
+/* 9. BOTTOM NAVIGATION BAR — CLEAR WATER-LIQUID IOS 27 DOCK */
 .nav-glass-bar {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(242, 248, 255, 0.06) 50%,
-    rgba(224, 239, 255, 0.14) 100%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    rgba(232, 245, 255, 0.11) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 40px !important;
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-left-color: rgba(255, 255, 255, 0.90) !important;
-  border-right-color: rgba(255, 255, 255, 0.78) !important;
-  border-bottom-width: 1.5px !important;
-  border-bottom-color: rgba(147, 197, 253, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   box-shadow:
-    0 18px 44px -8px rgba(15, 35, 75, 0.18),
-    0 4px 12px rgba(52, 120, 246, 0.09),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    inset 1.5px 0 3px rgba(255, 255, 255, 0.72),
-    inset -1.5px 0 3px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 8px rgba(255, 255, 255, 0.42),
-    inset 0 -1.5px 4px rgba(52, 120, 246, 0.16) !important;
+    0 16px 40px -8px rgba(15, 35, 75, 0.19),
+    0 4px 12px rgba(15, 35, 75, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.52) !important;
 }
 
-/* Plump Liquid Glass Pebble for UNSELECTED tab icons */
+/* iOS 27 diagonal Fresnel specular catchlight rim across glass capsules */
+.top-glass-bar::after,
+.top-liquid-nav::after,
+.nav-glass-bar::after,
+.liquid-filter-chip::after,
+.liquid-glass-pill::after,
+.ios-glass-pill::after,
+.plump-glass-pill::after,
+.nav-orb-halo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.22) 26%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.24) 74%,
+    rgba(255, 255, 255, 0.95) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Subtle weightless Liquid Glass Pebble for UNSELECTED tab icons */
 .nav-unselected-icon-pod {
   position: relative;
   display: flex;
@@ -851,18 +846,11 @@ input, textarea {
   width: 38px;
   height: 38px;
   border-radius: 19px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.26) 0%,
-    rgba(235, 245, 255, 0.10) 100%
-  ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.76) !important;
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(147, 197, 253, 0.38) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
   box-shadow:
-    0 4px 12px rgba(15, 35, 75, 0.08),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
-    inset 0 -1.5px 3px rgba(255, 255, 255, 0.35) !important;
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.20) !important;
   color: #172B4D !important;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -908,23 +896,19 @@ input, textarea {
 
 /* Center orb halo */
 .nav-orb-halo {
+  position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(238, 247, 255, 0.12) 55%,
-    rgba(214, 233, 255, 0.20) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(224, 242, 255, 0.14) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.88) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(52, 120, 246, 0.38) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
   box-shadow:
-    0 12px 28px -3px rgba(15, 35, 75, 0.16),
-    inset 0 1.5px 1px #FFFFFF,
-    inset 0 -2px 5px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(52, 120, 246, 0.18) !important;
+    0 12px 28px -3px rgba(15, 35, 75, 0.18),
+    inset 0 1px 0.5px #FFFFFF,
+    inset 0 -1px 2px rgba(255, 255, 255, 0.52) !important;
 }
 
 .nav-orb-dome {
@@ -1125,33 +1109,27 @@ input, textarea {
 .plump-glass-pill {
   position: relative;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(242, 248, 255, 0.10) 52%,
-    rgba(220, 238, 255, 0.18) 100%
+    180deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(232, 245, 255, 0.11) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
-  border-top-width: 1.5px !important;
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   box-shadow:
-    0 8px 18px -4px rgba(15, 35, 75, 0.12),
-    0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 4px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
+    0 8px 20px -4px rgba(15, 35, 75, 0.14),
+    0 2px 4px rgba(15, 35, 75, 0.04),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.48) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
 
-/* Chromium-only crystal-clear SVG optical refraction pipeline (ZERO frost blur) */
+/* Chromium-only crystal-clear SVG optical refraction pipeline (ZERO -webkit- override so LightningCSS preserves backdrop-filter) */
 html.liquid-refract-enabled .top-glass-bar,
 html.liquid-refract-enabled .top-liquid-nav,
 html.liquid-refract-enabled .nav-glass-bar {
   backdrop-filter: url(#ios-liquid-glass-bar) saturate(185%) brightness(1.04) !important;
-  -webkit-backdrop-filter: url(#ios-liquid-glass-bar) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-filter-chip,
@@ -1159,19 +1137,16 @@ html.liquid-refract-enabled .liquid-glass-pill,
 html.liquid-refract-enabled .ios-glass-pill,
 html.liquid-refract-enabled .plump-glass-pill {
   backdrop-filter: url(#ios-liquid-glass-pill) saturate(185%) brightness(1.04) !important;
-  -webkit-backdrop-filter: url(#ios-liquid-glass-pill) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .nav-orb-halo {
-  backdrop-filter: url(#ios-liquid-glass-orb) saturate(185%) brightness(1.04) !important;
-  -webkit-backdrop-filter: url(#ios-liquid-glass-orb) saturate(185%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-orb) saturate(190%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-glass-card,
 html.liquid-refract-enabled .ios-glass-card,
 html.liquid-refract-enabled .ios-plump-card {
   backdrop-filter: url(#ios-liquid-glass-card) saturate(180%) brightness(1.03) !important;
-  -webkit-backdrop-filter: url(#ios-liquid-glass-card) saturate(180%) brightness(1.03) !important;
 }
 
 .plump-glass-pill:active {
