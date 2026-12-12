@@ -55,19 +55,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       <div
         className="absolute inset-x-0 bottom-0 pointer-events-none -z-10"
         style={{
-          height: 'calc(76px + env(safe-area-inset-bottom, 0px))',
+          height: 'calc(88px + env(safe-area-inset-bottom, 0px))',
           background:
-            'linear-gradient(to top, rgba(243, 247, 252, 0.14) 0%, rgba(235, 243, 253, 0.04) 55%, transparent 100%)',
-          maskImage: 'linear-gradient(to top, black 30%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to top, black 30%, transparent 100%)',
+            'linear-gradient(to top, rgba(243, 247, 252, 0.92) 0%, rgba(235, 243, 253, 0.40) 45%, transparent 100%)',
+          backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)',
+          maskImage: 'linear-gradient(to top, black 40%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to top, black 40%, transparent 100%)',
         }}
       />
 
       <div className="max-w-md mx-auto px-4 pb-3">
         {/* Outer container allows elevated orb to extend upward cleanly */}
-        <div className="pointer-events-auto relative w-full px-1.5">
-          {/* Separate glass dock layer so elevated Add orb refracts page content directly */}
-          <div className="pointer-events-none absolute inset-0 rounded-[40px] nav-glass-bar overflow-hidden">
+        <div className="pointer-events-auto relative w-full">
+          {/* Main Floating Plump Liquid Glass Bar Body */}
+          <div className="relative rounded-[40px] nav-glass-bar px-1.5">
             {/* Top specular highlight hairline */}
             <div
               className="absolute top-0 left-6 right-6 h-px pointer-events-none rounded-full"
@@ -76,10 +78,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.95) 30%, rgba(255,255,255,1) 50%, rgba(255,255,255,0.95) 70%, transparent 100%)',
               }}
             />
-          </div>
 
-          {/* 5-Column Symmetrical Grid */}
-          <div className="relative z-10 grid grid-cols-5 h-17 items-center">
+            {/* 5-Column Symmetrical Grid */}
+            <div className="relative z-10 grid grid-cols-5 h-17 items-center">
               {TABS.map((item, idx) => {
                 if (item === null) {
                   return (
@@ -151,6 +152,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   </button>
                 );
               })}
+            </div>
           </div>
         </div>
       </div>

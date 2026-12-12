@@ -12,7 +12,6 @@ import { UploadSheet } from './components/UploadSheet';
 import { SubscriptionView } from './components/SubscriptionView';
 import { SplashScreen } from './components/SplashScreen';
 import { SignOutTransition } from './components/SignOutTransition';
-import { LiquidGlassFilters } from './components/LiquidGlassFilters';
 import { api } from './services/api';
 import { backHandler, useBackButton } from './utils/backHandler';
 import type { User, Screenshot, SearchResponse, SearchResultItem } from './types';
@@ -341,7 +340,6 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <LiquidGlassFilters />
       {showSplash && (
         <SplashScreen
           key={`${splashVariant}-${splashRunId}`}
@@ -372,7 +370,7 @@ export const App: React.FC = () => {
         className="fixed inset-0 z-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 14% 8%, rgba(52, 120, 246, 0.14) 0%, transparent 46%), radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.10) 0%, transparent 42%), radial-gradient(circle at 82% 84%, rgba(147, 197, 253, 0.26) 0%, transparent 50%)',
+            'radial-gradient(circle at 12% 5%, rgba(52, 120, 246, 0.08) 0%, transparent 48%), radial-gradient(circle at 88% 85%, rgba(185, 217, 255, 0.22) 0%, transparent 52%)',
         }}
       />
 
