@@ -65,9 +65,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
       <div className="max-w-md mx-auto px-4 pb-3">
         {/* Outer container allows elevated orb to extend upward cleanly */}
-        <div className="pointer-events-auto relative w-full">
-          {/* Main Floating Plump Liquid Glass Bar Body */}
-          <div className="relative rounded-[40px] nav-glass-bar px-1.5">
+        <div className="pointer-events-auto relative w-full px-1.5">
+          {/* Separate glass dock layer so elevated Add orb refracts page content directly */}
+          <div className="pointer-events-none absolute inset-0 rounded-[40px] nav-glass-bar overflow-hidden">
             {/* Top specular highlight hairline */}
             <div
               className="absolute top-0 left-6 right-6 h-px pointer-events-none rounded-full"
@@ -76,9 +76,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.95) 30%, rgba(255,255,255,1) 50%, rgba(255,255,255,0.95) 70%, transparent 100%)',
               }}
             />
+          </div>
 
-            {/* 5-Column Symmetrical Grid */}
-            <div className="relative z-10 grid grid-cols-5 h-17 items-center">
+          {/* 5-Column Symmetrical Grid */}
+          <div className="relative z-10 grid grid-cols-5 h-17 items-center">
               {TABS.map((item, idx) => {
                 if (item === null) {
                   return (
@@ -150,7 +151,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   </button>
                 );
               })}
-            </div>
           </div>
         </div>
       </div>

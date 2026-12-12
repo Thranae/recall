@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
 
-function buildLiquidLensMap(
-  width: number,
-  height: number,
-  bezelWidthRatio: number,
-  cornerRadiusRatio: number
-): string {
+interface LiquidLensOptions {
+  width: number;
+  height: number;
+  bezelPx: number;
+  cornerRadius: number;
+  domeStrength?: number;
+  ior?: number;
+  maxIncidentDeg?: number;
+}
+
+/**
+ * Generates an iOS 26 Liquid Glass SVG displacement map using Snell's Law refraction
+ * over a smooth convex squircle bezel edge (monotonic, non-folding rim bend + subtle center lens).
+ */
+function buildIosSnellLensMap({
+  width,
+  height,
+  bezelPx,
+  cornerRadius,
+  domeStrength = 0.03,
+  ior = 1.52,
+  maxIncidentDeg = 58,
+}: LiquidLensOptions): string {
   if (typeof document === 'undefined') return '';
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -18,51 +35,60 @@ function buildLiquidLensMap(
 
   const halfW = width / 2;
   const halfH = height / 2;
-  const radius = Math.min(halfW, halfH) * cornerRadiusRatio;
-  const bezelPx = Math.min(halfW, halfH) * bezelWidthRatio;
+  const maxTheta1 = (maxIncidentDeg * Math.PI) / 180;
+  const maxSnell = Math.tan(maxTheta1 - Math.asin(Math.sin(maxTheta1) / ior)) || 1;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const px = x + 0.5 - halfW;
       const py = y + 0.5 - halfH;
 
-      const qx = Math.abs(px) - (halfW - radius);
-      const qy = Math.abs(py) - (halfH - radius);
+      const qx = Math.abs(px) - (halfW - cornerRadius);
+      const qy = Math.abs(py) - (halfH - cornerRadius);
 
       const outX = Math.max(qx, 0);
       const outY = Math.max(qy, 0);
       const outsideDist = Math.hypot(outX, outY);
       const insideDist = Math.min(Math.max(qx, qy), 0);
-      const sdf = outsideDist + insideDist - radius;
+      const sdf = outsideDist + insideDist - cornerRadius;
 
-      // Subtle central convex magnification + strong curved liquid rim bending
-      let nx = (px / halfW) * 0.14;
-      let ny = (py / halfH) * 0.14;
+      // Whisper-subtle convex liquid pillow across the center plateau
+      let vx = -(px / halfW) * domeStrength;
+      let vy = -(py / halfH) * domeStrength;
 
-      if (sdf <= 0 && sdf > -bezelPx) {
-        const t = 1 - Math.abs(sdf) / bezelPx;
-        // Steep liquid droplet meniscus curve near outer border
-        const rimCurve = Math.pow(t, 1.35) * 0.92;
+      if (sdf <= 0) {
+        const distFromEdge = -sdf;
+        if (distFromEdge < bezelPx) {
+          const t = distFromEdge / bezelPx; // 0 at outer rim -> 1 at inner bezel edge
+          const u = 1 - t;
 
-        let dirX = 0;
-        let dirY = 0;
-        if (qx > 0 && qy > 0) {
-          const len = Math.hypot(qx, qy) || 1;
-          dirX = (Math.sign(px) * qx) / len;
-          dirY = (Math.sign(py) * qy) / len;
-        } else if (qx > qy) {
-          dirX = Math.sign(px);
-        } else {
-          dirY = Math.sign(py);
+          // Smooth C2 squircle-matched incident angle avoiding ray-crossing fold artifacts
+          const theta1 = maxTheta1 * Math.pow(u, 1.35);
+          const theta2 = Math.asin(Math.sin(theta1) / ior);
+          const snellMag = Math.tan(theta1 - theta2) / maxSnell;
+
+          // Outward unit normal along the rounded-rect SDF
+          let nx = 0;
+          let ny = 0;
+          if (qx > 0 && qy > 0) {
+            const len = Math.hypot(qx, qy) || 1;
+            nx = (Math.sign(px) * qx) / len;
+            ny = (Math.sign(py) * qy) / len;
+          } else if (qx > qy) {
+            nx = Math.sign(px);
+          } else {
+            ny = Math.sign(py);
+          }
+
+          // Refracted light inside glass bends inward (-nx, -ny)
+          vx -= nx * snellMag * (1 - domeStrength);
+          vy -= ny * snellMag * (1 - domeStrength);
         }
-
-        nx += dirX * rimCurve;
-        ny += dirY * rimCurve;
       }
 
       const idx = (y * width + x) * 4;
-      data[idx] = Math.max(0, Math.min(255, Math.round(128 - nx * 124)));
-      data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 - ny * 124)));
+      data[idx] = Math.max(0, Math.min(255, Math.round(128 + vx * 127)));
+      data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + vy * 127)));
       data[idx + 2] = 128;
       data[idx + 3] = 255;
     }
@@ -73,7 +99,12 @@ function buildLiquidLensMap(
 }
 
 export const LiquidGlassFilters: React.FC = () => {
-  const [maps, setMaps] = useState<{ bar: string; pill: string; card: string } | null>(null);
+  const [maps, setMaps] = useState<{
+    bar: string;
+    pill: string;
+    orb: string;
+    card: string;
+  } | null>(null);
 
   useEffect(() => {
     const ua = navigator.userAgent || '';
@@ -86,12 +117,37 @@ export const LiquidGlassFilters: React.FC = () => {
       document.documentElement.classList.add('liquid-refract-enabled');
     }
 
-    const bar = buildLiquidLensMap(340, 68, 0.62, 0.96);
-    const pill = buildLiquidLensMap(160, 48, 0.66, 0.96);
-    const card = buildLiquidLensMap(220, 220, 0.28, 0.34);
+    const bar = buildIosSnellLensMap({
+      width: 360,
+      height: 60,
+      bezelPx: 18,
+      cornerRadius: 30,
+      domeStrength: 0.03,
+    });
+    const pill = buildIosSnellLensMap({
+      width: 150,
+      height: 40,
+      bezelPx: 11,
+      cornerRadius: 20,
+      domeStrength: 0.03,
+    });
+    const orb = buildIosSnellLensMap({
+      width: 120,
+      height: 120,
+      bezelPx: 20,
+      cornerRadius: 60,
+      domeStrength: 0.05,
+    });
+    const card = buildIosSnellLensMap({
+      width: 220,
+      height: 220,
+      bezelPx: 18,
+      cornerRadius: 26,
+      domeStrength: 0.02,
+    });
 
-    if (bar && pill && card) {
-      setMaps({ bar, pill, card });
+    if (bar && pill && orb && card) {
+      setMaps({ bar, pill, orb, card });
     }
 
     return () => {
@@ -110,30 +166,25 @@ export const LiquidGlassFilters: React.FC = () => {
       colorInterpolationFilters="sRGB"
     >
       <defs>
-        {/* Crystal-clear liquid lens with zero heavy frost + subtle RGB chromatic dispersion */}
-        <filter id="ios-liquid-glass-bar" x="-6%" y="-18%" width="112%" height="136%">
+        {/* Pixel-exact 1:1 sRGB Snell's Law Liquid Glass filters (zero frost blur) */}
+        <filter id="ios-liquid-glass-bar" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feImage href={maps.bar} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="barMap" />
-          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="38" xChannelSelector="R" yChannelSelector="G" result="dispRed" />
-          <feColorMatrix in="dispRed" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chRed" />
-          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="34" xChannelSelector="R" yChannelSelector="G" result="dispGreen" />
-          <feColorMatrix in="dispGreen" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chGreen" />
-          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="30" xChannelSelector="R" yChannelSelector="G" result="dispBlue" />
-          <feColorMatrix in="dispBlue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="chBlue" />
-          <feBlend in="chRed" in2="chGreen" mode="screen" result="rg" />
-          <feBlend in="rg" in2="chBlue" mode="screen" result="rgbRefracted" />
-          <feGaussianBlur in="rgbRefracted" stdDeviation="0.4" />
+          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="21" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
-        <filter id="ios-liquid-glass-pill" x="-6%" y="-18%" width="112%" height="136%">
+        <filter id="ios-liquid-glass-pill" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feImage href={maps.pill} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="pillMap" />
-          <feDisplacementMap in="SourceGraphic" in2="pillMap" scale="26" xChannelSelector="R" yChannelSelector="G" result="refracted" />
-          <feGaussianBlur in="refracted" stdDeviation="0.35" />
+          <feDisplacementMap in="SourceGraphic" in2="pillMap" scale="13" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
-        <filter id="ios-liquid-glass-card" x="-4%" y="-4%" width="108%" height="108%">
+        <filter id="ios-liquid-glass-orb" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage href={maps.orb} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="orbMap" />
+          <feDisplacementMap in="SourceGraphic" in2="orbMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        <filter id="ios-liquid-glass-card" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feImage href={maps.card} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="cardMap" />
-          <feDisplacementMap in="SourceGraphic" in2="cardMap" scale="22" xChannelSelector="R" yChannelSelector="G" result="refracted" />
-          <feGaussianBlur in="refracted" stdDeviation="0.4" />
+          <feDisplacementMap in="SourceGraphic" in2="cardMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
     </svg>

@@ -1150,21 +1150,28 @@ input, textarea {
 html.liquid-refract-enabled .top-glass-bar,
 html.liquid-refract-enabled .top-liquid-nav,
 html.liquid-refract-enabled .nav-glass-bar {
-  backdrop-filter: url(#ios-liquid-glass-bar) saturate(175%) brightness(1.03) contrast(1.03) !important;
+  backdrop-filter: url(#ios-liquid-glass-bar) saturate(185%) brightness(1.04) !important;
+  -webkit-backdrop-filter: url(#ios-liquid-glass-bar) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-filter-chip,
 html.liquid-refract-enabled .liquid-glass-pill,
 html.liquid-refract-enabled .ios-glass-pill,
-html.liquid-refract-enabled .plump-glass-pill,
+html.liquid-refract-enabled .plump-glass-pill {
+  backdrop-filter: url(#ios-liquid-glass-pill) saturate(185%) brightness(1.04) !important;
+  -webkit-backdrop-filter: url(#ios-liquid-glass-pill) saturate(185%) brightness(1.04) !important;
+}
+
 html.liquid-refract-enabled .nav-orb-halo {
-  backdrop-filter: url(#ios-liquid-glass-pill) saturate(175%) brightness(1.03) contrast(1.03) !important;
+  backdrop-filter: url(#ios-liquid-glass-orb) saturate(185%) brightness(1.04) !important;
+  -webkit-backdrop-filter: url(#ios-liquid-glass-orb) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-glass-card,
 html.liquid-refract-enabled .ios-glass-card,
 html.liquid-refract-enabled .ios-plump-card {
-  backdrop-filter: url(#ios-liquid-glass-card) saturate(175%) brightness(1.03) !important;
+  backdrop-filter: url(#ios-liquid-glass-card) saturate(180%) brightness(1.03) !important;
+  -webkit-backdrop-filter: url(#ios-liquid-glass-card) saturate(180%) brightness(1.03) !important;
 }
 
 .plump-glass-pill:active {
