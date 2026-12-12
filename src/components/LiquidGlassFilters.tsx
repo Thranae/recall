@@ -141,38 +141,38 @@ export const LiquidGlassFilters: React.FC = () => {
     const bar = buildObbIosLiquidMap({
       width: 358,
       height: 60,
-      bezelPx: 22,
+      bezelPx: 20,
       cornerRadius: 30,
-      obbScale: 0.14,
-      domeRatio: 0.14,
-      rimRatio: 0.58,
+      obbScale: 0.105,
+      domeRatio: 0.08,
+      rimRatio: 0.48,
     });
     const pill = buildObbIosLiquidMap({
       width: 120,
       height: 38,
-      bezelPx: 13,
+      bezelPx: 12,
       cornerRadius: 19,
-      obbScale: 0.26,
-      domeRatio: 0.14,
-      rimRatio: 0.60,
+      obbScale: 0.19,
+      domeRatio: 0.08,
+      rimRatio: 0.48,
     });
     const orb = buildObbIosLiquidMap({
       width: 112,
       height: 112,
-      bezelPx: 22,
+      bezelPx: 20,
       cornerRadius: 56,
-      obbScale: 0.30,
-      domeRatio: 0.16,
-      rimRatio: 0.60,
+      obbScale: 0.22,
+      domeRatio: 0.10,
+      rimRatio: 0.50,
     });
     const card = buildObbIosLiquidMap({
       width: 220,
       height: 220,
-      bezelPx: 22,
+      bezelPx: 20,
       cornerRadius: 26,
-      obbScale: 0.16,
-      domeRatio: 0.08,
-      rimRatio: 0.56,
+      obbScale: 0.11,
+      domeRatio: 0.05,
+      rimRatio: 0.46,
     });
 
     if (bar && pill && orb && card) {
@@ -195,7 +195,7 @@ export const LiquidGlassFilters: React.FC = () => {
       colorInterpolationFilters="sRGB"
     >
       <defs>
-        {/* objectBoundingBox sRGB iOS 27 Liquid Glass optical refraction (zero frost blur) */}
+        {/* objectBoundingBox sRGB iOS 27 Liquid Glass optical refraction */}
         <filter
           id="ios-liquid-glass-bar"
           x="0%"
@@ -206,7 +206,7 @@ export const LiquidGlassFilters: React.FC = () => {
           colorInterpolationFilters="sRGB"
         >
           <feImage href={maps.bar} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="barMap" />
-          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="0.14" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="0.105" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
         <filter
@@ -219,7 +219,7 @@ export const LiquidGlassFilters: React.FC = () => {
           colorInterpolationFilters="sRGB"
         >
           <feImage href={maps.pill} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="pillMap" />
-          <feDisplacementMap in="SourceGraphic" in2="pillMap" scale="0.26" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="pillMap" scale="0.19" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
         <filter
@@ -232,7 +232,7 @@ export const LiquidGlassFilters: React.FC = () => {
           colorInterpolationFilters="sRGB"
         >
           <feImage href={maps.orb} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="orbMap" />
-          <feDisplacementMap in="SourceGraphic" in2="orbMap" scale="0.30" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="orbMap" scale="0.22" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
         <filter
@@ -245,7 +245,7 @@ export const LiquidGlassFilters: React.FC = () => {
           colorInterpolationFilters="sRGB"
         >
           <feImage href={maps.card} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="cardMap" />
-          <feDisplacementMap in="SourceGraphic" in2="cardMap" scale="0.16" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="cardMap" scale="0.11" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
     </svg>

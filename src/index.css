@@ -469,9 +469,9 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(242, 248, 255, 0.06) 52%,
-    rgba(232, 244, 255, 0.14) 100%
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(242, 248, 255, 0.09) 52%,
+    rgba(232, 244, 255, 0.18) 100%
   ) !important;
   backdrop-filter: blur(5px) saturate(185%) brightness(1.04);
   border-radius: 24px;
@@ -524,12 +524,12 @@ input, textarea {
   border-radius: 9999px;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(232, 245, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(232, 245, 255, 0.16) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.50) !important;
   box-shadow:
     0 10px 24px -6px rgba(15, 35, 75, 0.14),
     0 2px 6px rgba(15, 35, 75, 0.05),
@@ -665,12 +665,12 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(232, 245, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(232, 245, 255, 0.16) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.50) !important;
   box-shadow:
     0 8px 20px -4px rgba(15, 35, 75, 0.14),
     0 2px 4px rgba(15, 35, 75, 0.04),
@@ -770,13 +770,13 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.02) 48%,
-    rgba(232, 245, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(232, 245, 255, 0.16) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 32px !important;
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.50) !important;
   box-shadow:
     0 16px 40px -8px rgba(15, 35, 75, 0.18),
     0 4px 12px rgba(15, 35, 75, 0.06),
@@ -794,13 +794,13 @@ input, textarea {
 .nav-glass-bar {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.02) 48%,
-    rgba(232, 245, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(232, 245, 255, 0.16) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 40px !important;
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.50) !important;
   box-shadow:
     0 16px 40px -8px rgba(15, 35, 75, 0.19),
     0 4px 12px rgba(15, 35, 75, 0.06),
@@ -1110,12 +1110,12 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(232, 245, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(232, 245, 255, 0.16) 100%
   ) !important;
   backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
-  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.50) !important;
   box-shadow:
     0 8px 20px -4px rgba(15, 35, 75, 0.14),
     0 2px 4px rgba(15, 35, 75, 0.04),
@@ -1125,28 +1125,28 @@ input, textarea {
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
 
-/* Chromium-only crystal-clear SVG optical refraction pipeline (ZERO -webkit- override so LightningCSS preserves backdrop-filter) */
+/* Chromium-only balanced iOS 27 optical refraction + subtle satin diffusion */
 html.liquid-refract-enabled .top-glass-bar,
 html.liquid-refract-enabled .top-liquid-nav,
 html.liquid-refract-enabled .nav-glass-bar {
-  backdrop-filter: url(#ios-liquid-glass-bar) saturate(185%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-bar) blur(3px) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-filter-chip,
 html.liquid-refract-enabled .liquid-glass-pill,
 html.liquid-refract-enabled .ios-glass-pill,
 html.liquid-refract-enabled .plump-glass-pill {
-  backdrop-filter: url(#ios-liquid-glass-pill) saturate(185%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-pill) blur(3px) saturate(185%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .nav-orb-halo {
-  backdrop-filter: url(#ios-liquid-glass-orb) saturate(190%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-orb) blur(2.5px) saturate(190%) brightness(1.04) !important;
 }
 
 html.liquid-refract-enabled .liquid-glass-card,
 html.liquid-refract-enabled .ios-glass-card,
 html.liquid-refract-enabled .ios-plump-card {
-  backdrop-filter: url(#ios-liquid-glass-card) saturate(180%) brightness(1.03) !important;
+  backdrop-filter: url(#ios-liquid-glass-card) blur(4px) saturate(180%) brightness(1.03) !important;
 }
 
 .plump-glass-pill:active {
