@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import {
   Search,
   X,
@@ -23,7 +22,6 @@ import { api } from '../services/api';
 import type { SearchResponse, SearchResultItem, VaultAnswer, ThreadGroup } from '../types';
 import { ScreenshotCard } from './ScreenshotCard';
 import { ThreadStitcherModal } from './ThreadStitcherModal';
-import { TextShimmer } from './motion-primitives';
 
 interface SearchViewProps {
   query: string;
@@ -328,33 +326,18 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   onSelectCategory(cat.id);
                 }
               }}
-              className={`relative liquid-filter-chip w-full flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer active:scale-[0.97] transition-transform duration-150 ${
+              className={`liquid-filter-chip w-full flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer ${
                 isSelected ? 'liquid-filter-chip-active' : ''
               }`}
             >
-              {isSelected && (
-                <motion.span
-                  layoutId="recallSearchCategoryPill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[#B9D9FF]/20 border border-[#3478F6]/25"
-                />
-              )}
-              <Icon className={`relative z-10 h-3.5 w-3.5 shrink-0 stroke-[2.2] ${isSelected ? 'text-[#3478F6]' : 'text-slate-500'}`} />
-              <span className="relative z-10 whitespace-nowrap text-[12px] font-semibold">{cat.label}</span>
+              <Icon className={`h-3.5 w-3.5 shrink-0 stroke-[2.2] ${isSelected ? 'text-[#3478F6]' : 'text-slate-500'}`} />
+              <span className="whitespace-nowrap text-[12px] font-semibold">{cat.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* 3. Search Discovery Mode (When no active results) */}
-      {isAskingAi && (
-        <div className="flex items-center gap-2 rounded-2xl border border-[#D4E4F8] bg-white/80 px-3.5 py-2.5 backdrop-blur-md">
-          <Loader2 className="h-4 w-4 animate-spin text-[#3478F6]" />
-          <TextShimmer as="span" className="text-xs font-bold">
-            Analyzing your screenshot vault with Recall AI...
-          </TextShimmer>
-        </div>
-      )}
       {!activeResults && !query.trim() && (
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between px-1">

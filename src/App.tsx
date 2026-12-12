@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { PageTransition } from './components/PageTransition';
-import { ScrollProgress } from './components/motion-primitives';
+import { motion, AnimatePresence } from 'framer-motion';
 import { AuthView } from './components/AuthView';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type TabType } from './components/BottomNav';
@@ -341,7 +339,7 @@ export const App: React.FC = () => {
   ).length;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       {showSplash && (
         <SplashScreen
           key={`${splashVariant}-${splashRunId}`}
@@ -366,8 +364,7 @@ export const App: React.FC = () => {
       ) : !user ? (
         <AuthView onAuthSuccess={handleAuthSuccess} />
       ) : (
-      <div className="relative min-h-[100dvh] bg-[#F3F7FC] text-[#172B4D] flex flex-col antialiased selection:bg-[#B9D9FF] selection:text-[#172B4D] overflow-x-clip">
-      <ScrollProgress className="fixed top-0 inset-x-0 z-50 pointer-events-none bg-gradient-to-r from-[#3478F6] via-[#60A5FA] to-[#3478F6]/70" />
+        <div className="relative min-h-[100dvh] bg-[#F3F7FC] text-[#172B4D] flex flex-col antialiased selection:bg-[#B9D9FF] selection:text-[#172B4D] overflow-x-clip">
       {/* Ambient Soft Light for Liquid Glass Refraction (Arctic Blue palette, hardware-accelerated static gradient) */}
       <div
         className="fixed inset-0 z-0 pointer-events-none"
@@ -408,76 +405,66 @@ export const App: React.FC = () => {
         className="relative z-10 flex-1 w-full"
         style={{ paddingTop: 'calc(74px + max(env(safe-area-inset-top, 0px), 28px))' }}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {currentTab === 'library' && (
-            <PageTransition key="library">
-              <LibraryView
-                screenshots={screenshots}
-                selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
-                onSelectScreenshot={(id) => handleOpenDetail(id)}
-                onOpenUpload={() => setIsUploadOpen(true)}
-                onRefresh={fetchScreenshots}
-                filterQuery={libraryFilterQuery}
-                onFilterChange={setLibraryFilterQuery}
-                onSelectionModeChange={setIsSelectionMode}
-                onActiveUndoChange={setHasActiveUndo}
-                onModalStateChange={setIsLibraryModalOpen}
-                isPro={user?.subscription_tier === 'pro'}
-                onOpenSubscription={() => setIsSubscriptionOpen(true)}
-                onQuickSearch={(q) => {
-                  setSearchCategory('all');
-                  setQuery(q);
-                  setCurrentTab('search');
-                }}
-              />
-            </PageTransition>
-          )}
+        {currentTab === 'library' && (
+          <LibraryView
+            screenshots={screenshots}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            onSelectScreenshot={(id) => handleOpenDetail(id)}
+            onOpenUpload={() => setIsUploadOpen(true)}
+            onRefresh={fetchScreenshots}
+            filterQuery={libraryFilterQuery}
+            onFilterChange={setLibraryFilterQuery}
+            onSelectionModeChange={setIsSelectionMode}
+            onActiveUndoChange={setHasActiveUndo}
+            onModalStateChange={setIsLibraryModalOpen}
+            isPro={user?.subscription_tier === 'pro'}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            onQuickSearch={(q) => {
+              setSearchCategory('all');
+              setQuery(q);
+              setCurrentTab('search');
+            }}
+          />
+        )}
 
-          {currentTab === 'search' && (
-            <PageTransition key="search">
-              <SearchView
-                query={query}
-                onChangeQuery={setQuery}
-                onSubmitSearch={handleSearch}
-                onClearSearch={handleClearSearch}
-                selectedCategory={searchCategory}
-                onSelectCategory={setSearchCategory}
-                isSearching={isSearching}
-                searchResults={searchResults}
-                searchError={searchError}
-                onRetrySearch={() => handleSearch()}
-                onSelectScreenshot={(id, res) => handleOpenDetail(id, res)}
-              />
-            </PageTransition>
-          )}
+        {currentTab === 'search' && (
+          <SearchView
+            query={query}
+            onChangeQuery={setQuery}
+            onSubmitSearch={handleSearch}
+            onClearSearch={handleClearSearch}
+            selectedCategory={searchCategory}
+            onSelectCategory={setSearchCategory}
+            isSearching={isSearching}
+            searchResults={searchResults}
+            searchError={searchError}
+            onRetrySearch={() => handleSearch()}
+            onSelectScreenshot={(id, res) => handleOpenDetail(id, res)}
+          />
+        )}
 
-          {currentTab === 'albums' && (
-            <PageTransition key="albums">
-              <AlbumsView
-                screenshots={screenshots}
-                onSelectScreenshot={(id) => handleOpenDetail(id)}
-                onRefresh={fetchScreenshots}
-                onModalStateChange={setIsAlbumsModalOpen}
-                isIndexing={processingCount > 0}
-                isPro={user?.subscription_tier === 'pro'}
-                onOpenSubscription={() => setIsSubscriptionOpen(true)}
-              />
-            </PageTransition>
-          )}
+        {currentTab === 'albums' && (
+          <AlbumsView
+            screenshots={screenshots}
+            onSelectScreenshot={(id) => handleOpenDetail(id)}
+            onRefresh={fetchScreenshots}
+            onModalStateChange={setIsAlbumsModalOpen}
+            isIndexing={processingCount > 0}
+            isPro={user?.subscription_tier === 'pro'}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+          />
+        )}
 
-          {currentTab === 'settings' && (
-            <PageTransition key="settings">
-              <SettingsView
-                user={user}
-                screenshots={screenshots}
-                onLogout={handleLogout}
-                onRefresh={fetchScreenshots}
-                onOpenSubscription={() => setIsSubscriptionOpen(true)}
-              />
-            </PageTransition>
-          )}
-        </AnimatePresence>
+        {currentTab === 'settings' && (
+          <SettingsView
+            user={user}
+            screenshots={screenshots}
+            onLogout={handleLogout}
+            onRefresh={fetchScreenshots}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+          />
+        )}
       </main>
 
       {/* Packwise Expo Floating 3D Liquid Glass Bottom Navigation Bar */}
@@ -580,7 +567,7 @@ export const App: React.FC = () => {
       </AnimatePresence>
         </div>
       )}
-    </MotionConfig>
+    </>
   );
 };
 

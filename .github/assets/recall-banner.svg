@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="100%" height="380" fill="none">
+  <defs>
+    <linearGradient id="rcBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#030712" />
+      <stop offset="50%" stop-color="#0b1329" />
+      <stop offset="100%" stop-color="#02040a" />
+    </linearGradient>
+
+    <linearGradient id="rcBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2" />
+      <stop offset="30%" stop-color="#3478f6" stop-opacity="0.95" />
+      <stop offset="70%" stop-color="#8b5cf6" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.2" />
+    </linearGradient>
+
+    <linearGradient id="rcTitleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="40%" stop-color="#eff6ff" />
+      <stop offset="75%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+
+    <radialGradient id="rcBlueOrb" cx="22%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="rcIndigoOrb" cx="82%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+
+    <pattern id="rcGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#1e293b" stroke-width="0.75" stroke-opacity="0.35" />
+      <circle cx="36" cy="36" r="1" fill="#60a5fa" fill-opacity="0.2" />
+    </pattern>
+
+    <linearGradient id="rcEmblemTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="50%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+
+    <linearGradient id="rcTileGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <style>
+      @keyframes borderRun {
+        0% { stroke-dashoffset: 1800; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes floatIcon {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes scanStream {
+        0% { stroke-dashoffset: 420; }
+        100% { stroke-dashoffset: 0; }
+      }
+      .animated-border {
+        stroke-dasharray: 250, 1550;
+        animation: borderRun 7s linear infinite;
+      }
+      .floating-icon {
+        animation: floatIcon 4s ease-in-out infinite;
+      }
+      .scan-line {
+        stroke-dasharray: 48, 160;
+        animation: scanStream 4.2s linear infinite;
+      }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="1184" height="364" rx="28" fill="url(#rcBgGrad)" />
+  <rect x="8" y="8" width="1184" height="364" rx="28" fill="url(#rcGrid)" />
+
+  <circle cx="200" cy="190" r="240" fill="url(#rcBlueOrb)" />
+  <circle cx="980" cy="190" r="240" fill="url(#rcIndigoOrb)" />
+
+  <rect x="8" y="8" width="1184" height="364" rx="28" fill="none" stroke="#1e293b" stroke-width="1.5" />
+  <rect x="8" y="8" width="1184" height="364" rx="28" fill="none" stroke="url(#rcBorderGrad)" stroke-width="2.5" class="animated-border" />
+
+  <path d="M 60 305 C 280 120, 580 75, 1140 165" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-opacity="0.25" stroke-dasharray="6,6" />
+  <path d="M 60 305 C 280 120, 580 75, 1140 165" fill="none" stroke="#60a5fa" stroke-width="2.5" class="scan-line" />
+
+  <!-- Floating 3D Recall Emblem -->
+  <g transform="translate(150, 190)">
+    <g class="floating-icon">
+      <rect x="-80" y="-80" width="160" height="160" rx="38" fill="#1d4ed8" opacity="0.42" filter="blur(16px)" />
+      <rect x="-80" y="-80" width="160" height="160" rx="38" fill="url(#rcEmblemTile)" />
+      <path d="M -80 -42 A 38 38 0 0 1 -42 -80 H 42 A 38 38 0 0 1 80 -42 V -8 H -80 Z" fill="url(#rcTileGloss)" />
+      <rect x="-80" y="-80" width="160" height="160" rx="38" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
+
+      <!-- Recall Search Lens -->
+      <circle cx="-11" cy="-11" r="30" stroke="#ffffff" stroke-width="11" fill="none" />
+      <path d="M 11 11 L 40 40" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
+    </g>
+  </g>
+
+  <!-- Hero Text Column -->
+  <g transform="translate(290, 75)">
+    <g transform="translate(0, 0)">
+      <rect x="0" y="-12" width="295" height="26" rx="13" fill="rgba(59, 130, 246, 0.12)" stroke="rgba(96, 165, 250, 0.4)" stroke-width="1" />
+      <circle cx="14" cy="1" r="4.5" fill="#10b981">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite" />
+      </circle>
+      <text x="28" y="5" fill="#60a5fa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2">INTELLIGENT VISUAL MEMORY</text>
+    </g>
+
+    <text x="0" y="56" fill="url(#rcTitleGrad)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" font-size="52" font-weight="900" letter-spacing="4">Recall AI</text>
+
+    <text x="0" y="100" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16.5" font-weight="500" letter-spacing="0.5">Sub-100ms Neural OCR Search • Apple-Style Visual Look-Up &amp; Secret Vault</text>
+
+    <text x="0" y="128" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="400">PWA • Capacitor 8 Native (Android &amp; iOS) • Turso Cloud SQLite FTS5 • Multi-Modal Gemini Vision</text>
+
+    <g transform="translate(0, 166)">
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="185" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+        <text x="92" y="20" text-anchor="middle" fill="#60a5fa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">Hybrid FTS5 + Vector</text>
+      </g>
+      <g transform="translate(197, 0)">
+        <rect x="0" y="0" width="185" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+        <text x="92" y="20" text-anchor="middle" fill="#c084fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">Visual Look-Up Pins</text>
+      </g>
+      <g transform="translate(394, 0)">
+        <rect x="0" y="0" width="185" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+        <text x="92" y="20" text-anchor="middle" fill="#38bdf8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">PIN-Locked Albums</text>
+      </g>
+      <g transform="translate(591, 0)">
+        <rect x="0" y="0" width="185" height="32" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+        <text x="92" y="20" text-anchor="middle" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">Hardened Vault DB</text>
+      </g>
+    </g>
+  </g>
+</svg>
+
