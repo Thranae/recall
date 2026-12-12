@@ -469,22 +469,23 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(242, 248, 255, 0.36) 52%,
-    rgba(255, 255, 255, 0.48) 100%
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(242, 248, 255, 0.12) 52%,
+    rgba(255, 255, 255, 0.20) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
+  backdrop-filter: blur(5px) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter: blur(5px) saturate(185%) brightness(1.04);
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.96) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.42) !important;
+  border-top-color: rgba(255, 255, 255, 0.98) !important;
+  border-bottom-color: rgba(147, 197, 253, 0.45) !important;
   box-shadow:
-    0 12px 32px -6px rgba(15, 35, 75, 0.11),
-    0 2px 6px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1.5px 3px 0 rgba(52, 120, 246, 0.10) !important;
+    0 14px 36px -8px rgba(15, 35, 75, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.04),
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -2px 5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px 0 rgba(52, 120, 246, 0.12) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -517,7 +518,7 @@ input, textarea {
     inset 0 -2px 4px 0 rgba(52, 120, 246, 0.09) !important;
 }
 
-/* 3. EXPO-STYLE AIRY LIQUID GLASS FILTER CHIPS (NO CONTAINER WRAPPER BORDER) */
+/* 3. EXPO-STYLE AIRY LIQUID GLASS FILTER CHIPS (CRYSTAL CLEAR DROPLETS) */
 .liquid-filter-chip {
   display: inline-flex;
   align-items: center;
@@ -526,23 +527,25 @@ input, textarea {
   height: 40px;
   border-radius: 9999px;
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.54) 0%,
-    rgba(243, 249, 255, 0.34) 55%,
-    rgba(225, 239, 255, 0.30) 100%
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(242, 248, 255, 0.10) 55%,
+    rgba(220, 238, 255, 0.18) 100%
   ) !important;
-  backdrop-filter: blur(16px) saturate(195%) brightness(1.04);
-  -webkit-backdrop-filter: blur(16px) saturate(195%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.96) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.45) !important;
+  border-top-color: #FFFFFF !important;
+  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
   box-shadow:
-    0 6px 16px -3px rgba(15, 35, 75, 0.10),
+    0 8px 18px -4px rgba(15, 35, 75, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.90),
-    inset 0 -1.5px 3px rgba(52, 120, 246, 0.10) !important;
-  color: #2D405E;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
+  color: #172B4D;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.7);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -563,20 +566,21 @@ input, textarea {
 .liquid-filter-chip-active {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.76) 0%,
-    rgba(232, 243, 255, 0.56) 52%,
-    rgba(199, 224, 255, 0.46) 100%
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(218, 236, 255, 0.24) 52%,
+    rgba(185, 217, 255, 0.30) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
   border-top-width: 1.5px !important;
   border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(52, 120, 246, 0.38) !important;
+  border-bottom-color: rgba(52, 120, 246, 0.45) !important;
   box-shadow:
-    0 8px 20px -4px rgba(52, 120, 246, 0.24),
+    0 10px 24px -4px rgba(52, 120, 246, 0.28),
     0 2px 5px rgba(0, 0, 0, 0.04),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1.5px 3px rgba(52, 120, 246, 0.18) !important;
-  color: #2563EB !important;
+    inset 0 1.5px 1px #FFFFFF,
+    inset 0 -2px 5px rgba(255, 255, 255, 0.55),
+    inset 0 -1.5px 3px rgba(52, 120, 246, 0.22) !important;
+  color: #1D4ED8 !important;
   font-weight: 700 !important;
 }
 
@@ -669,22 +673,23 @@ input, textarea {
 .liquid-glass-pill {
   position: relative;
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(243, 249, 255, 0.36) 52%,
-    rgba(224, 238, 255, 0.32) 100%
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(242, 248, 255, 0.10) 52%,
+    rgba(220, 238, 255, 0.18) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.80) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.45) !important;
+  border-top-color: #FFFFFF !important;
+  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
   box-shadow:
-    0 6px 16px -3px rgba(15, 35, 75, 0.10),
+    0 8px 18px -4px rgba(15, 35, 75, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1.5px 3px rgba(52, 120, 246, 0.12) !important;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
@@ -773,60 +778,68 @@ input, textarea {
   outline: none;
 }
 
-/* 8. TOP NAVBAR — CRYSTAL IOS 26 LIQUID GLASS CAPSULE */
+/* 8. TOP NAVBAR — CLEAR WATER-LIQUID IOS 26 CAPSULE */
 .top-glass-bar,
 .top-liquid-nav {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(242, 248, 255, 0.30) 52%,
-    rgba(224, 239, 255, 0.24) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(242, 248, 255, 0.06) 50%,
+    rgba(224, 239, 255, 0.14) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(210%) brightness(1.05) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.05) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 32px !important;
-  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  border: 1px solid rgba(255, 255, 255, 0.80) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.98) !important;
-  border-left-color: rgba(255, 255, 255, 0.86) !important;
-  border-right-color: rgba(255, 255, 255, 0.72) !important;
+  border-top-color: #FFFFFF !important;
+  border-left-color: rgba(255, 255, 255, 0.90) !important;
+  border-right-color: rgba(255, 255, 255, 0.78) !important;
   border-bottom-width: 1.5px !important;
-  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
+  border-bottom-color: rgba(147, 197, 253, 0.52) !important;
   box-shadow:
-    0 18px 44px -8px rgba(15, 35, 75, 0.14),
-    0 4px 12px rgba(52, 120, 246, 0.08),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
-    inset 1px 0 2px rgba(255, 255, 255, 0.65),
-    inset -1px 0 2px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 5px rgba(52, 120, 246, 0.14) !important;
+    0 18px 44px -8px rgba(15, 35, 75, 0.16),
+    0 4px 12px rgba(52, 120, 246, 0.09),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 1.5px 0 3px rgba(255, 255, 255, 0.72),
+    inset -1.5px 0 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 8px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 4px rgba(52, 120, 246, 0.16) !important;
 }
 
-/* 9. BOTTOM NAVIGATION BAR — CRYSTAL IOS 26 LIQUID GLASS DOCK */
+.top-glass-bar h1,
+.top-glass-bar button,
+.nav-glass-bar span {
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.75);
+}
+
+/* 9. BOTTOM NAVIGATION BAR — CLEAR WATER-LIQUID IOS 26 DOCK */
 .nav-glass-bar {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(242, 248, 255, 0.30) 52%,
-    rgba(224, 239, 255, 0.24) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(242, 248, 255, 0.06) 50%,
+    rgba(224, 239, 255, 0.14) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(210%) brightness(1.05) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.05) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03) !important;
   border-radius: 40px !important;
-  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  border: 1px solid rgba(255, 255, 255, 0.80) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.98) !important;
-  border-left-color: rgba(255, 255, 255, 0.86) !important;
-  border-right-color: rgba(255, 255, 255, 0.72) !important;
+  border-top-color: #FFFFFF !important;
+  border-left-color: rgba(255, 255, 255, 0.90) !important;
+  border-right-color: rgba(255, 255, 255, 0.78) !important;
   border-bottom-width: 1.5px !important;
-  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
+  border-bottom-color: rgba(147, 197, 253, 0.52) !important;
   box-shadow:
-    0 18px 44px -8px rgba(15, 35, 75, 0.15),
-    0 4px 12px rgba(52, 120, 246, 0.08),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
-    inset 1px 0 2px rgba(255, 255, 255, 0.65),
-    inset -1px 0 2px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 5px rgba(52, 120, 246, 0.14) !important;
+    0 18px 44px -8px rgba(15, 35, 75, 0.18),
+    0 4px 12px rgba(52, 120, 246, 0.09),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 1.5px 0 3px rgba(255, 255, 255, 0.72),
+    inset -1.5px 0 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 8px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 4px rgba(52, 120, 246, 0.16) !important;
 }
 
 /* Plump Liquid Glass Pebble for UNSELECTED tab icons */
@@ -840,16 +853,16 @@ input, textarea {
   border-radius: 19px;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(235, 245, 255, 0.28) 100%
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(235, 245, 255, 0.10) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  border-top-color: rgba(255, 255, 255, 0.95) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  border-top-color: #FFFFFF !important;
+  border-bottom-color: rgba(147, 197, 253, 0.38) !important;
   box-shadow:
-    0 3px 10px rgba(15, 35, 75, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 -1px 2px rgba(23, 43, 77, 0.06) !important;
+    0 4px 12px rgba(15, 35, 75, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.35) !important;
   color: #172B4D !important;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -869,21 +882,22 @@ input, textarea {
   border-radius: 22px;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.76) 0%,
-    rgba(235, 245, 255, 0.54) 50%,
-    rgba(196, 223, 255, 0.46) 100%
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(218, 236, 255, 0.24) 50%,
+    rgba(185, 217, 255, 0.32) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
   border-top-width: 1.5px !important;
   border-top-color: #FFFFFF !important;
   border-left-color: rgba(255, 255, 255, 0.92) !important;
   border-bottom-width: 1.5px !important;
-  border-bottom-color: rgba(52, 120, 246, 0.38) !important;
+  border-bottom-color: rgba(52, 120, 246, 0.44) !important;
   box-shadow:
-    0 6px 18px -2px rgba(52, 120, 246, 0.28),
+    0 8px 20px -2px rgba(52, 120, 246, 0.30),
     0 2px 5px rgba(0, 0, 0, 0.05),
-    inset 0 1.5px 0 #FFFFFF,
-    inset 0 -2px 4px rgba(52, 120, 246, 0.18) !important;
+    inset 0 1.5px 1px #FFFFFF,
+    inset 0 -2px 5px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 4px rgba(52, 120, 246, 0.20) !important;
   transform: scale(1.04);
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -896,20 +910,21 @@ input, textarea {
 .nav-orb-halo {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(238, 247, 255, 0.36) 60%,
-    rgba(214, 233, 255, 0.30) 100%
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(238, 247, 255, 0.12) 55%,
+    rgba(214, 233, 255, 0.20) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(210%) brightness(1.05);
-  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.05);
-  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
   border-top-width: 1.5px !important;
   border-top-color: #FFFFFF !important;
-  border-bottom-color: rgba(52, 120, 246, 0.32) !important;
+  border-bottom-color: rgba(52, 120, 246, 0.38) !important;
   box-shadow:
-    0 10px 26px -3px rgba(15, 35, 75, 0.14),
-    inset 0 1.5px 0 #FFFFFF,
-    inset 0 -2px 4px rgba(52, 120, 246, 0.16) !important;
+    0 12px 28px -3px rgba(15, 35, 75, 0.16),
+    inset 0 1.5px 1px #FFFFFF,
+    inset 0 -2px 5px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(52, 120, 246, 0.18) !important;
 }
 
 .nav-orb-dome {
@@ -1106,35 +1121,36 @@ input, textarea {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-/* Plumpy Frosted Liquid Glass Pill Button (Select All / Done / Cancel) */
+/* Plumpy Crystal Liquid Glass Pill Button (Select All / Done / Cancel) */
 .plump-glass-pill {
   position: relative;
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(243, 249, 255, 0.36) 52%,
-    rgba(224, 238, 255, 0.32) 100%
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(242, 248, 255, 0.10) 52%,
+    rgba(220, 238, 255, 0.18) 100%
   ) !important;
-  backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(4px) saturate(190%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.80) !important;
   border-top-width: 1.5px !important;
-  border-top-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom-color: rgba(147, 197, 253, 0.45) !important;
+  border-top-color: #FFFFFF !important;
+  border-bottom-color: rgba(147, 197, 253, 0.48) !important;
   box-shadow:
-    0 6px 16px -3px rgba(15, 35, 75, 0.10),
+    0 8px 18px -4px rgba(15, 35, 75, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.03),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1.5px 3px rgba(52, 120, 246, 0.12) !important;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(52, 120, 246, 0.12) !important;
   overflow: hidden;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
 
-/* Chromium-only real SVG optical refraction pipeline on Liquid Glass surfaces */
+/* Chromium-only crystal-clear SVG optical refraction pipeline (ZERO frost blur) */
 html.liquid-refract-enabled .top-glass-bar,
 html.liquid-refract-enabled .top-liquid-nav,
 html.liquid-refract-enabled .nav-glass-bar {
-  backdrop-filter: url(#ios-liquid-glass-bar) blur(10px) saturate(215%) brightness(1.05) !important;
+  backdrop-filter: url(#ios-liquid-glass-bar) saturate(175%) brightness(1.03) contrast(1.03) !important;
 }
 
 html.liquid-refract-enabled .liquid-filter-chip,
@@ -1142,13 +1158,13 @@ html.liquid-refract-enabled .liquid-glass-pill,
 html.liquid-refract-enabled .ios-glass-pill,
 html.liquid-refract-enabled .plump-glass-pill,
 html.liquid-refract-enabled .nav-orb-halo {
-  backdrop-filter: url(#ios-liquid-glass-pill) blur(10px) saturate(205%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-pill) saturate(175%) brightness(1.03) contrast(1.03) !important;
 }
 
 html.liquid-refract-enabled .liquid-glass-card,
 html.liquid-refract-enabled .ios-glass-card,
 html.liquid-refract-enabled .ios-plump-card {
-  backdrop-filter: url(#ios-liquid-glass-card) blur(12px) saturate(200%) brightness(1.04) !important;
+  backdrop-filter: url(#ios-liquid-glass-card) saturate(175%) brightness(1.03) !important;
 }
 
 .plump-glass-pill:active {

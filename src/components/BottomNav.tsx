@@ -55,13 +55,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       <div
         className="absolute inset-x-0 bottom-0 pointer-events-none -z-10"
         style={{
-          height: 'calc(84px + env(safe-area-inset-bottom, 0px))',
+          height: 'calc(76px + env(safe-area-inset-bottom, 0px))',
           background:
-            'linear-gradient(to top, rgba(243, 247, 252, 0.45) 0%, rgba(235, 243, 253, 0.14) 50%, transparent 100%)',
-          backdropFilter: 'blur(4px)',
-          WebkitBackdropFilter: 'blur(4px)',
-          maskImage: 'linear-gradient(to top, black 35%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to top, black 35%, transparent 100%)',
+            'linear-gradient(to top, rgba(243, 247, 252, 0.14) 0%, rgba(235, 243, 253, 0.04) 55%, transparent 100%)',
+          maskImage: 'linear-gradient(to top, black 30%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to top, black 30%, transparent 100%)',
         }}
       />
 

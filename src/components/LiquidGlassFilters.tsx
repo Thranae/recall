@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-function buildCapsuleDisplacementMap(
+function buildLiquidLensMap(
   width: number,
   height: number,
   bezelWidthRatio: number,
@@ -33,32 +33,31 @@ function buildCapsuleDisplacementMap(
       const outY = Math.max(qy, 0);
       const outsideDist = Math.hypot(outX, outY);
       const insideDist = Math.min(Math.max(qx, qy), 0);
-      // Negative inside capsule, 0 at perimeter
       const sdf = outsideDist + insideDist - radius;
 
-      let nx = 0;
-      let ny = 0;
+      // Subtle central convex magnification + strong curved liquid rim bending
+      let nx = (px / halfW) * 0.14;
+      let ny = (py / halfH) * 0.14;
 
       if (sdf <= 0 && sdf > -bezelPx) {
-        // Depth ratio from inner flat edge (0) to outer glass rim (1)
         const t = 1 - Math.abs(sdf) / bezelPx;
-        // Convex droplet curvature derivative (smooth, steeper near the edge)
-        const curvature = Math.sin(t * Math.PI * 0.5) * t;
+        // Steep liquid droplet meniscus curve near outer border
+        const rimCurve = Math.pow(t, 1.35) * 0.92;
 
+        let dirX = 0;
+        let dirY = 0;
         if (qx > 0 && qy > 0) {
           const len = Math.hypot(qx, qy) || 1;
-          nx = (Math.sign(px) * qx) / len;
-          ny = (Math.sign(py) * qy) / len;
+          dirX = (Math.sign(px) * qx) / len;
+          dirY = (Math.sign(py) * qy) / len;
         } else if (qx > qy) {
-          nx = Math.sign(px);
-          ny = 0;
+          dirX = Math.sign(px);
         } else {
-          nx = 0;
-          ny = Math.sign(py);
+          dirY = Math.sign(py);
         }
 
-        nx *= curvature;
-        ny *= curvature;
+        nx += dirX * rimCurve;
+        ny += dirY * rimCurve;
       }
 
       const idx = (y * width + x) * 4;
@@ -77,7 +76,6 @@ export const LiquidGlassFilters: React.FC = () => {
   const [maps, setMaps] = useState<{ bar: string; pill: string; card: string } | null>(null);
 
   useEffect(() => {
-    // Enable Chromium SVG displacement backdrop-filter only on engines that support it safely
     const ua = navigator.userAgent || '';
     const isAppleWebKit =
       (/iPad|iPhone|iPod|Macintosh/.test(ua) && /AppleWebKit/.test(ua) && !/Chrome|Edg|CriOS/.test(ua)) ||
@@ -88,9 +86,9 @@ export const LiquidGlassFilters: React.FC = () => {
       document.documentElement.classList.add('liquid-refract-enabled');
     }
 
-    const bar = buildCapsuleDisplacementMap(320, 64, 0.52, 0.96);
-    const pill = buildCapsuleDisplacementMap(160, 48, 0.58, 0.96);
-    const card = buildCapsuleDisplacementMap(220, 220, 0.24, 0.34);
+    const bar = buildLiquidLensMap(340, 68, 0.62, 0.96);
+    const pill = buildLiquidLensMap(160, 48, 0.66, 0.96);
+    const card = buildLiquidLensMap(220, 220, 0.28, 0.34);
 
     if (bar && pill && card) {
       setMaps({ bar, pill, card });
@@ -112,70 +110,32 @@ export const LiquidGlassFilters: React.FC = () => {
       colorInterpolationFilters="sRGB"
     >
       <defs>
-        <filter id="ios-liquid-glass-bar" x="-5%" y="-15%" width="110%" height="130%">
-          <feImage
-            href={maps.bar}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-            result="barMap"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="barMap"
-            scale="22"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="refracted"
-          />
-          <feGaussianBlur in="refracted" stdDeviation="2.5" />
+        {/* Crystal-clear liquid lens with zero heavy frost + subtle RGB chromatic dispersion */}
+        <filter id="ios-liquid-glass-bar" x="-6%" y="-18%" width="112%" height="136%">
+          <feImage href={maps.bar} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="barMap" />
+          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="38" xChannelSelector="R" yChannelSelector="G" result="dispRed" />
+          <feColorMatrix in="dispRed" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chRed" />
+          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="34" xChannelSelector="R" yChannelSelector="G" result="dispGreen" />
+          <feColorMatrix in="dispGreen" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chGreen" />
+          <feDisplacementMap in="SourceGraphic" in2="barMap" scale="30" xChannelSelector="R" yChannelSelector="G" result="dispBlue" />
+          <feColorMatrix in="dispBlue" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="chBlue" />
+          <feBlend in="chRed" in2="chGreen" mode="screen" result="rg" />
+          <feBlend in="rg" in2="chBlue" mode="screen" result="rgbRefracted" />
+          <feGaussianBlur in="rgbRefracted" stdDeviation="0.4" />
         </filter>
 
-        <filter id="ios-liquid-glass-pill" x="-6%" y="-15%" width="112%" height="130%">
-          <feImage
-            href={maps.pill}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-            result="pillMap"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="pillMap"
-            scale="14"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="refracted"
-          />
-          <feGaussianBlur in="refracted" stdDeviation="1.8" />
+        <filter id="ios-liquid-glass-pill" x="-6%" y="-18%" width="112%" height="136%">
+          <feImage href={maps.pill} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="pillMap" />
+          <feDisplacementMap in="SourceGraphic" in2="pillMap" scale="26" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+          <feGaussianBlur in="refracted" stdDeviation="0.35" />
         </filter>
 
         <filter id="ios-liquid-glass-card" x="-4%" y="-4%" width="108%" height="108%">
-          <feImage
-            href={maps.card}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-            result="cardMap"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="cardMap"
-            scale="16"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="refracted"
-          />
-          <feGaussianBlur in="refracted" stdDeviation="2.2" />
+          <feImage href={maps.card} x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="cardMap" />
+          <feDisplacementMap in="SourceGraphic" in2="cardMap" scale="22" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+          <feGaussianBlur in="refracted" stdDeviation="0.4" />
         </filter>
       </defs>
     </svg>
   );
 };
-

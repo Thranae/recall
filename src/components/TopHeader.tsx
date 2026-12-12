@@ -98,13 +98,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       <div
         className="absolute inset-x-0 top-0 pointer-events-none -z-10"
         style={{
-          height: 'calc(84px + max(env(safe-area-inset-top, 0px), 28px))',
+          height: 'calc(76px + max(env(safe-area-inset-top, 0px), 28px))',
           background:
-            'linear-gradient(to bottom, rgba(243, 247, 252, 0.45) 0%, rgba(235, 243, 253, 0.14) 52%, transparent 100%)',
-          backdropFilter: 'blur(4px)',
-          WebkitBackdropFilter: 'blur(4px)',
-          maskImage: 'linear-gradient(to bottom, black 35%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 35%, transparent 100%)',
+            'linear-gradient(to bottom, rgba(243, 247, 252, 0.14) 0%, rgba(235, 243, 253, 0.04) 55%, transparent 100%)',
+          maskImage: 'linear-gradient(to bottom, black 30%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black 30%, transparent 100%)',
         }}
       />
 
