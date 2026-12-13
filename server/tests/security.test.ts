@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { hashOtp, verifyOtpHash, safeEqualHex, isOriginAllowed } from '../config/security';
-import { buildSpendRadar } from '../services/spendRadarService';
 
 function runSecurityTests() {
   console.log('🔒 Starting Recall Security Verification Suite...\n');
@@ -30,42 +29,6 @@ function runSecurityTests() {
   assert.equal(isOriginAllowed('https://evil-attacker.example.com'), false, 'Untrusted origin rejected');
   process.env.NODE_ENV = prevEnv;
   console.log('✅ TEST 3 PASSED: Production CORS origin allowlist enforced.');
-
-  // 4. Spend & Receipt Radar parsing + duplicate detection
-  const nowIso = new Date().toISOString();
-  const radar = buildSpendRadar([
-    {
-      id: 'sc_1',
-      original_filename: 'swiggy_order.png',
-      category: 'receipt_finance',
-      processing_status: 'ready',
-      ocr_text: 'Swiggy Order Total Paid ₹459.50 UTR 123456789012',
-      visual_description: 'Food delivery payment receipt',
-      captured_at: nowIso,
-    },
-    {
-      id: 'sc_2',
-      original_filename: 'swiggy_dup.png',
-      category: 'receipt_finance',
-      processing_status: 'ready',
-      ocr_text: 'Paid to Swiggy ₹459.50 UPI Ref 987654321098',
-      visual_description: 'UPI payment confirmation',
-      captured_at: nowIso,
-    },
-    {
-      id: 'sc_3',
-      original_filename: 'selfie.jpg',
-      category: 'portrait_people',
-      processing_status: 'ready',
-      ocr_text: '',
-      visual_description: 'Person standing outside',
-      captured_at: nowIso,
-    },
-  ]);
-  assert.equal(radar.transaction_count, 2);
-  assert.equal(radar.total_spent, 919);
-  assert.equal(radar.duplicate_alert_count, 2);
-  console.log('✅ TEST 4 PASSED: Spend Radar totals & duplicate charge alerts verified.');
 
   console.log('\n🛡️ ALL RECALL SECURITY UNIT CHECKS PASSED!');
 }

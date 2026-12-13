@@ -89324,182 +89324,6 @@ ${desc}`;
   return candidates.sort((a, b) => b.ageDays - a.ageDays);
 }
 
-// server/services/spendRadarService.ts
-var MERCHANT_RULES = [
-  { pattern: /\b(swiggy|instamart)\b/i, name: "Swiggy", bucket: "Food & Dining" },
-  { pattern: /\b(zomato|blinkit)\b/i, name: "Zomato / Blinkit", bucket: "Food & Dining" },
-  { pattern: /\b(zepto)\b/i, name: "Zepto", bucket: "Food & Dining" },
-  { pattern: /\b(starbucks|mcdonald|domino|kfc|burger\s*king|cafe)\b/i, name: "Cafe & Dining", bucket: "Food & Dining" },
-  { pattern: /\b(uber|ola|rapido|namma\s*yatri|redbus)\b/i, name: "Rides & Transit", bucket: "Travel & Rides" },
-  { pattern: /\b(indigo|6e[-\s]?\d+|air\s*india|vistara|akasa|irctc|makemytrip|goibibo|ixigo|indigo)\b/i, name: "Flights & Rail", bucket: "Travel & Rides" },
-  { pattern: /\b(bookmyshow|pvr|inox|district)\b/i, name: "Entertainment", bucket: "Shopping" },
-  { pattern: /\b(amazon|amzn)\b/i, name: "Amazon", bucket: "Shopping" },
-  { pattern: /\b(flipkart|myntra|ajio|nykaa|meesho)\b/i, name: "Online Shopping", bucket: "Shopping" },
-  { pattern: /\b(razorpay|phonepe|google\s*pay|gpay|paytm|bhim|cred|super\.money|upi)\b/i, name: "UPI Payment", bucket: "Bills & UPI" },
-  { pattern: /\b(airtel|jio|vi|bescom|electricity|broadband|wifi|recharge|netflix|spotify|apple|youtube)\b/i, name: "Bills & Subscriptions", bucket: "Bills & UPI" }
-];
-function inferCurrency(text) {
-  if (/₹|\b(?:rs\.?|inr)\b/i.test(text)) return "\u20B9";
-  if (/\$|\busd\b/i.test(text)) return "$";
-  if (/€|\beur\b/i.test(text)) return "\u20AC";
-  if (/£|\bgbp\b/i.test(text)) return "\xA3";
-  return "\u20B9";
-}
-function parseNumericAmount(raw) {
-  const normalized2 = raw.replace(/,/g, "").trim();
-  const val = Number.parseFloat(normalized2);
-  if (!Number.isFinite(val) || val <= 0 || val > 5e6) return null;
-  return Math.round(val * 100) / 100;
-}
-function extractBestAmount(ocr, desc) {
-  const combined = `${ocr}
-${desc}`;
-  const priorityPatterns = [
-    /(?:grand\s*total|total\s*paid|amount\s*paid|paid\s*to|paid|debited(?:\s*for)?|order\s*total|bill\s*amount|total)\s*[:\-]?\s*(?:₹|\$|€|£|rs\.?|inr|usd)?\s*([\d,]+(?:\.\d{1,2})?)/gi,
-    /(?:₹|\$|€|£|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:paid|debited|completed|success|successful)/gi
-  ];
-  for (const pat of priorityPatterns) {
-    const matches = Array.from(combined.matchAll(pat));
-    const candidates = matches.map((m) => parseNumericAmount(m[1])).filter((v) => v !== null && v >= 1);
-    if (candidates.length > 0) {
-      return Math.max(...candidates);
-    }
-  }
-  const symbolMatches = Array.from(
-    combined.matchAll(/(?:₹|\$|€|£|\brs\.?\s*|\binr\s*)([\d,]+(?:\.\d{1,2})?)/gi)
-  );
-  const symbolValues = symbolMatches.map((m) => parseNumericAmount(m[1])).filter((v) => v !== null && v >= 1 && !(v >= 2020 && v <= 2035 && Number.isInteger(v)));
-  if (symbolValues.length > 0) {
-    return Math.max(...symbolValues);
-  }
-  return null;
-}
-function inferMerchant(ocr, desc, filename, category) {
-  const haystack = `${ocr}
-${desc}
-${filename}`;
-  for (const rule of MERCHANT_RULES) {
-    if (rule.pattern.test(haystack)) {
-      return { merchant: rule.name, bucket: rule.bucket };
-    }
-  }
-  const paidToMatch = ocr.match(/(?:paid\s*to|to\s*:|merchant\s*:|payee\s*:)\s*([A-Za-z][A-Za-z0-9 &._-]{2,28})/i);
-  if (paidToMatch?.[1]) {
-    return {
-      merchant: paidToMatch[1].trim(),
-      bucket: category === "food_dining" ? "Food & Dining" : category === "ticket_travel" ? "Travel & Rides" : "Bills & UPI"
-    };
-  }
-  const cleanFile = filename.replace(/\.[a-z0-9]+$/i, "").replace(/^(?:screenshot|img|photo|pxl|wa)[_-]*/i, "").replace(/[_-]+/g, " ").trim();
-  return {
-    merchant: cleanFile && !/^\d+$/.test(cleanFile) ? cleanFile.slice(0, 26) : "Receipt / Payment",
-    bucket: category === "food_dining" ? "Food & Dining" : category === "ticket_travel" ? "Travel & Rides" : category === "product_shopping" ? "Shopping" : "Bills & UPI"
-  };
-}
-function formatMonthLabel(monthKey) {
-  const [y, m] = monthKey.split("-").map(Number);
-  if (!y || !m) return monthKey;
-  const date = new Date(Date.UTC(y, m - 1, 1));
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-}
-function buildSpendRadar(userScreenshots) {
-  const rawTxns = [];
-  for (const sc of userScreenshots) {
-    if (sc.processing_status && sc.processing_status !== "ready") continue;
-    const ocr = String(sc.ocr_text || "");
-    const desc = String(sc.visual_description || "");
-    const category = String(sc.category || "other");
-    const combined = `${ocr}
-${desc}`;
-    const looksFinancial = category === "receipt_finance" || category === "product_shopping" || category === "ticket_travel" || category === "food_dining" || /[₹$€£]|\b(?:rs\.?|inr|upi|utr|paid|debited|invoice|receipt|order\s*(?:id|total)|bill)\b/i.test(combined);
-    if (!looksFinancial) continue;
-    const amount = extractBestAmount(ocr, desc);
-    if (amount === null) continue;
-    const currency = inferCurrency(combined);
-    const { merchant, bucket } = inferMerchant(ocr, desc, String(sc.original_filename || ""), category);
-    const rawDate = sc.captured_at || sc.uploaded_at || sc.created_at || (/* @__PURE__ */ new Date()).toISOString();
-    const dt = new Date(rawDate);
-    const validDt = Number.isNaN(dt.getTime()) ? /* @__PURE__ */ new Date() : dt;
-    const monthKey = `${validDt.getUTCFullYear()}-${String(validDt.getUTCMonth() + 1).padStart(2, "0")}`;
-    const utrMatch = ocr.match(/(?:utr|txn(?:\s*id)?|ref(?:\s*no)?|order\s*(?:id|#))\s*[:#\-]?\s*([A-Z0-9]{6,22})/i);
-    rawTxns.push({
-      id: `tx_${sc.id}`,
-      screenshotId: sc.id,
-      merchant,
-      amount,
-      currency,
-      bucket,
-      dateStr: validDt.toISOString(),
-      monthKey,
-      utrRef: utrMatch?.[1],
-      isPotentialDuplicate: false,
-      originalFilename: sc.original_filename || "Receipt",
-      timestampMs: validDt.getTime()
-    });
-  }
-  rawTxns.sort((a, b) => b.timestampMs - a.timestampMs);
-  for (let i = 0; i < rawTxns.length; i++) {
-    for (let j = i + 1; j < rawTxns.length; j++) {
-      const a = rawTxns[i];
-      const b = rawTxns[j];
-      const hoursApart = Math.abs(a.timestampMs - b.timestampMs) / (1e3 * 60 * 60);
-      if (hoursApart <= 48 && a.amount === b.amount && a.currency === b.currency && a.merchant.toLowerCase() === b.merchant.toLowerCase()) {
-        a.isPotentialDuplicate = true;
-        b.isPotentialDuplicate = true;
-      }
-    }
-  }
-  const currencyTotals = {};
-  const monthMap = /* @__PURE__ */ new Map();
-  const bucketMap = /* @__PURE__ */ new Map();
-  for (const tx of rawTxns) {
-    currencyTotals[tx.currency] = Math.round(((currencyTotals[tx.currency] || 0) + tx.amount) * 100) / 100;
-  }
-  let primaryCurrency = "\u20B9";
-  let bestCurScore = -1;
-  for (const [cur, total] of Object.entries(currencyTotals)) {
-    if (total > bestCurScore) {
-      bestCurScore = total;
-      primaryCurrency = cur;
-    }
-  }
-  let totalPrimary = 0;
-  for (const tx of rawTxns) {
-    if (tx.currency !== primaryCurrency) continue;
-    totalPrimary = Math.round((totalPrimary + tx.amount) * 100) / 100;
-    const mEntry = monthMap.get(tx.monthKey) || { total: 0, count: 0 };
-    mEntry.total = Math.round((mEntry.total + tx.amount) * 100) / 100;
-    mEntry.count += 1;
-    monthMap.set(tx.monthKey, mEntry);
-    const bEntry = bucketMap.get(tx.bucket) || { total: 0, count: 0 };
-    bEntry.total = Math.round((bEntry.total + tx.amount) * 100) / 100;
-    bEntry.count += 1;
-    bucketMap.set(tx.bucket, bEntry);
-  }
-  const monthlyTotals = Array.from(monthMap.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([month, v]) => ({
-    month,
-    label: formatMonthLabel(month),
-    total: v.total,
-    count: v.count
-  }));
-  const categoryBreakdown = Array.from(bucketMap.entries()).map(([bucket, v]) => ({
-    bucket,
-    total: v.total,
-    count: v.count,
-    percent: totalPrimary > 0 ? Math.round(v.total / totalPrimary * 100) : 0
-  })).sort((a, b) => b.total - a.total);
-  return {
-    primary_currency: primaryCurrency,
-    total_spent: totalPrimary,
-    currency_totals: currencyTotals,
-    transaction_count: rawTxns.length,
-    duplicate_alert_count: rawTxns.filter((t) => t.isPotentialDuplicate).length,
-    monthly_totals: monthlyTotals,
-    category_breakdown: categoryBreakdown,
-    transactions: rawTxns.map(({ timestampMs: _ts, ...rest }) => rest)
-  };
-}
-
 // server/utils/planAccess.ts
 async function getUserPlanAccess(userId) {
   const row = await db.prepare(
@@ -89957,27 +89781,6 @@ router2.get("/digest", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error("Fetch digest error:", err);
     res.status(500).json({ error: "Failed to extract vault digest" });
-  }
-});
-router2.get("/spend-radar", authMiddleware, async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const userEmail = req.user?.email || userId;
-    const access = await getUserPlanAccess(userId);
-    if (!requirePaidAccess(res, access, "Spend & Receipt Radar")) return;
-    const screenshots = await db.prepare(`
-      SELECT
-        id, original_filename, file_size, uploaded_at, captured_at, category, processing_status, ocr_text, visual_description, created_at
-      FROM screenshots
-      WHERE (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
-        AND processing_status = 'ready'
-      ORDER BY created_at DESC
-    `).all(userId, userEmail);
-    const radar = buildSpendRadar(screenshots);
-    res.json(radar);
-  } catch (err) {
-    console.error("Spend radar error:", err);
-    res.status(500).json({ error: "Failed to analyze spend & receipts" });
   }
 });
 router2.post("/safe-links", authMiddleware, async (req, res) => {
@@ -91958,7 +91761,6 @@ var BASIC_DAILY_AI_LIMIT = 25;
 var PRO_PERKS = [
   "Unlimited screenshot vault storage",
   "Ask Your Whole Vault multi-screenshot AI synthesis",
-  "Spend & Receipt Radar with duplicate & CSV export",
   "Time-Aware Expiry & Vault Digest reminders",
   "Safe Share with PII blur & self-destructing links",
   "Decoy PIN, hardware biometrics & app-switch curtain",
@@ -91968,7 +91770,6 @@ var PRO_PERKS = [
 var BASIC_PERKS = [
   "Up to 500 screenshots cloud vault storage (10x free tier)",
   "Ask Your Whole Vault multi-screenshot AI synthesis",
-  "Spend & Receipt Radar with CSV expense export",
   "Time-Aware Expiry & Vault Digest alerts",
   "Safe Share PII blur & expiring self-destruct links",
   "Decoy PIN, biometrics, privacy curtain & Android Share-Sheet",

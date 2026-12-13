@@ -11,7 +11,6 @@ import { generateTextEmbedding, computeCosineSimilarity } from '../services/ai/e
 import { ensureWebCompatibleImage, isHeicFormat, detectImageMimeType } from '../utils/imageConverter';
 import { detectDuplicateGroups, cleanSubstantiveOcr, computeTokenJaccard, computeBigramDice } from '../services/duplicateDetector';
 import { detectThreadGroups, extractVaultDigest, detectClutterCandidates } from '../services/vaultIntelligence';
-import { buildSpendRadar } from '../services/spendRadarService';
 import { getUserPlanAccess, requirePaidAccess } from '../utils/planAccess';
 import { classifyImagePrecisely } from '../services/ai/classifier';
 
@@ -493,31 +492,6 @@ router.get('/digest', authMiddleware, async (req: AuthRequest, res: Response): P
   } catch (err: any) {
     console.error('Fetch digest error:', err);
     res.status(500).json({ error: 'Failed to extract vault digest' });
-  }
-});
-
-// 2d-2. Spend & Receipt Radar — Paid Feature (Basic & Pro)
-router.get('/spend-radar', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const userId = req.user!.id;
-    const userEmail = req.user?.email || userId;
-    const access = await getUserPlanAccess(userId);
-    if (!requirePaidAccess(res, access, 'Spend & Receipt Radar')) return;
-
-    const screenshots = (await db.prepare(`
-      SELECT
-        id, original_filename, file_size, uploaded_at, captured_at, category, processing_status, ocr_text, visual_description, created_at
-      FROM screenshots
-      WHERE (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
-        AND processing_status = 'ready'
-      ORDER BY created_at DESC
-    `).all(userId, userEmail)) as any[];
-
-    const radar = buildSpendRadar(screenshots);
-    res.json(radar);
-  } catch (err: any) {
-    console.error('Spend radar error:', err);
-    res.status(500).json({ error: 'Failed to analyze spend & receipts' });
   }
 });
 

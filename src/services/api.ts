@@ -7,7 +7,6 @@ import type {
   SubscriptionInfo,
   SubscriptionPlanDetail,
   SubscriptionPlan,
-  SpendRadarResponse,
   SafeShareLinkItem,
   PublicSafeSharePayload,
 } from '../types';
@@ -705,11 +704,6 @@ export const api = {
     return request<{ message: string; seeded_screenshots: string[] }>('/test-data/seed', {
       method: 'POST',
     });
-  },
-
-  // Spend & Receipt Radar (Paid Feature)
-  async getSpendRadar(): Promise<SpendRadarResponse> {
-    return request<SpendRadarResponse>('/screenshots/spend-radar');
   },
 
   // Self-Destructing Expiring Safe Share Links (Paid Feature)

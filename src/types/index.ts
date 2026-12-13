@@ -354,31 +354,6 @@ export interface Album {
   pinHash?: string;
 }
 
-export interface SpendTransaction {
-  id: string;
-  screenshotId: string;
-  merchant: string;
-  amount: number;
-  currency: '₹' | '$' | '€' | '£';
-  bucket: 'Food & Dining' | 'Travel & Rides' | 'Shopping' | 'Bills & UPI' | 'Other';
-  dateStr: string;
-  monthKey: string;
-  utrRef?: string;
-  isPotentialDuplicate: boolean;
-  originalFilename: string;
-}
-
-export interface SpendRadarResponse {
-  primary_currency: '₹' | '$' | '€' | '£';
-  total_spent: number;
-  currency_totals: Record<string, number>;
-  transaction_count: number;
-  duplicate_alert_count: number;
-  monthly_totals: Array<{ month: string; label: string; total: number; count: number }>;
-  category_breakdown: Array<{ bucket: string; total: number; count: number; percent: number }>;
-  transactions: SpendTransaction[];
-}
-
 export interface SafeShareLinkItem {
   id: string;
   screenshot_id?: string;

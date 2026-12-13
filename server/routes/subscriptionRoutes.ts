@@ -37,7 +37,6 @@ const BASIC_DAILY_AI_LIMIT = 25;
 const PRO_PERKS = [
   'Unlimited screenshot vault storage',
   'Ask Your Whole Vault multi-screenshot AI synthesis',
-  'Spend & Receipt Radar with duplicate & CSV export',
   'Time-Aware Expiry & Vault Digest reminders',
   'Safe Share with PII blur & self-destructing links',
   'Decoy PIN, hardware biometrics & app-switch curtain',
@@ -48,7 +47,6 @@ const PRO_PERKS = [
 const BASIC_PERKS = [
   'Up to 500 screenshots cloud vault storage (10x free tier)',
   'Ask Your Whole Vault multi-screenshot AI synthesis',
-  'Spend & Receipt Radar with CSV expense export',
   'Time-Aware Expiry & Vault Digest alerts',
   'Safe Share PII blur & expiring self-destruct links',
   'Decoy PIN, biometrics, privacy curtain & Android Share-Sheet',
