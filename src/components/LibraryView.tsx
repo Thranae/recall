@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   SlidersHorizontal,
@@ -28,9 +28,16 @@ import { classifyScreenshotPrecisely } from '../utils/classifier';
 import { useBackButton } from '../utils/backHandler';
 import type { Screenshot, VaultInsightsSummary, ThreadGroup, VaultDigestResponse } from '../types';
 import { ScreenshotCard } from './ScreenshotCard';
-import { ThreadStitcherModal } from './ThreadStitcherModal';
-import { VaultDigestModal } from './VaultDigestModal';
-import { ClutterSweeperModal } from './ClutterSweeperModal';
+
+const ThreadStitcherModal = lazy(() =>
+  import('./ThreadStitcherModal').then((m) => ({ default: m.ThreadStitcherModal }))
+);
+const VaultDigestModal = lazy(() =>
+  import('./VaultDigestModal').then((m) => ({ default: m.VaultDigestModal }))
+);
+const ClutterSweeperModal = lazy(() =>
+  import('./ClutterSweeperModal').then((m) => ({ default: m.ClutterSweeperModal }))
+);
 
 interface LibraryViewProps {
   screenshots: Screenshot[];
@@ -91,6 +98,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const [dismissedExpiryBanner, setDismissedExpiryBanner] = useState(false);
   const [copiedBannerCode, setCopiedBannerCode] = useState<string | null>(null);
 
+  const readySignature = useMemo(
+    () =>
+      screenshots
+        .filter((s) => s.processing_status === 'ready')
+        .map((s) => s.id)
+        .join(','),
+    [screenshots]
+  );
+
   const fetchThreads = useCallback(() => {
     api
       .getThreads()
@@ -100,11 +116,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
   useEffect(() => {
     fetchThreads();
-  }, [fetchThreads, screenshots]);
+  }, [fetchThreads, readySignature]);
 
   // Paid Feature: Proactive Time-Aware Expiry Radar preview strip
   useEffect(() => {
-    if (!hasPaidAccess || screenshots.filter((s) => s.processing_status === 'ready').length === 0) {
+    if (!hasPaidAccess || !readySignature) {
       setDigestPreview(null);
       return;
     }
@@ -112,7 +128,26 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       .getVaultDigest()
       .then((res) => setDigestPreview(res))
       .catch(() => {});
-  }, [hasPaidAccess, screenshots]);
+  }, [hasPaidAccess, readySignature]);
+
+  const handleSelectCardId = useCallback(
+    (id: string) => {
+      onSelectScreenshot(id);
+    },
+    [onSelectScreenshot]
+  );
+
+  const handleOpenThreadReel = useCallback(
+    (t: ThreadGroup, initialIndex?: number) => {
+      if (!isPro) {
+        onOpenSubscription?.();
+        return;
+      }
+      setSelectedThread(t);
+      setSelectedThreadInitialIndex(initialIndex ?? 0);
+    },
+    [isPro, onOpenSubscription]
+  );
 
   const threadByScreenshotId = useMemo(() => {
     const map = new Map<string, ThreadGroup>();
@@ -868,23 +903,16 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               <ScreenshotCard
                 key={s.id}
                 screenshot={s}
-                onClick={() => onSelectScreenshot(s.id)}
+                onSelectId={handleSelectCardId}
                 isSelectionMode={isSelectionMode}
                 isSelected={selectedIds.has(s.id)}
                 isDeleting={deletingIds.has(s.id)}
                 deleteCountdown={deletingIds.has(s.id) ? undoSecondsRemaining : undefined}
                 onUndoDelete={handleUndoDelete}
-                onToggleSelect={() => handleToggleSelect(s.id)}
-                onLongPress={() => handleCardLongPress(s.id)}
+                onToggleSelectId={handleToggleSelect}
+                onLongPressId={handleCardLongPress}
                 threadGroup={threadByScreenshotId.get(s.id)}
-                onOpenThreadReel={(t, initialIndex) => {
-                  if (!isPro) {
-                    onOpenSubscription?.();
-                    return;
-                  }
-                  setSelectedThread(t);
-                  setSelectedThreadInitialIndex(initialIndex ?? 0);
-                }}
+                onOpenThreadReel={handleOpenThreadReel}
               />
             ))}
           </div>
@@ -992,14 +1020,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-              className="w-full max-w-sm rounded-[32px] bg-white/95 backdrop-blur-2xl border border-white p-5 shadow-2xl space-y-4"
+              className="w-full max-w-sm rounded-[32px] bg-white/98 border border-white p-5 shadow-2xl space-y-4"
             >
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-[#172B4D]">Rename Screenshot</h3>
@@ -1018,7 +1046,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 }}
                 autoFocus
                 placeholder="e.g. Flight Ticket to Tokyo..."
-                className="w-full rounded-[18px] liquid-glass-input px-3.5 py-2.5 text-xs font-bold text-[#172B4D] placeholder:text-slate-400 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#3478F6]/30 transition-all"
+                className="w-full rounded-[18px] liquid-glass-input px-3.5 py-2.5 text-xs font-bold text-[#172B4D] placeholder:text-slate-400 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#3478F6]/30 transition-shadow"
               />
 
               <div className="flex items-center justify-end gap-2 pt-1 flex-wrap">
@@ -1109,14 +1137,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 8 }}
               transition={{ duration: 0.15 }}
-              className="w-full max-w-sm rounded-[32px] bg-white/95 backdrop-blur-2xl border border-white p-5 shadow-2xl space-y-4"
+              className="w-full max-w-sm rounded-[32px] bg-white/98 border border-white p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-start gap-3">
                 <div className="plump-liquid-rose-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm">
@@ -1221,40 +1249,52 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       </AnimatePresence>
 
       {/* Feature 1: Seamless Conversation Thread Reel Modal */}
-      <ThreadStitcherModal
-        isOpen={Boolean(selectedThread)}
-        thread={selectedThread}
-        initialIndex={selectedThreadInitialIndex}
-        onClose={() => {
-          setSelectedThread(null);
-          setSelectedThreadInitialIndex(0);
-        }}
-        onSelectScreenshot={(id) => {
-          setSelectedThread(null);
-          setSelectedThreadInitialIndex(0);
-          onSelectScreenshot(id);
-        }}
-      />
+      {selectedThread && (
+        <Suspense fallback={null}>
+          <ThreadStitcherModal
+            isOpen={Boolean(selectedThread)}
+            thread={selectedThread}
+            initialIndex={selectedThreadInitialIndex}
+            onClose={() => {
+              setSelectedThread(null);
+              setSelectedThreadInitialIndex(0);
+            }}
+            onSelectScreenshot={(id) => {
+              setSelectedThread(null);
+              setSelectedThreadInitialIndex(0);
+              onSelectScreenshot(id);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Feature 3: Proactive Vault Digest Modal */}
-      <VaultDigestModal
-        isOpen={isVaultDigestOpen}
-        onClose={() => setIsVaultDigestOpen(false)}
-        onSelectScreenshot={(id) => {
-          setIsVaultDigestOpen(false);
-          onSelectScreenshot(id);
-        }}
-      />
+      {isVaultDigestOpen && (
+        <Suspense fallback={null}>
+          <VaultDigestModal
+            isOpen={isVaultDigestOpen}
+            onClose={() => setIsVaultDigestOpen(false)}
+            onSelectScreenshot={(id) => {
+              setIsVaultDigestOpen(false);
+              onSelectScreenshot(id);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Feature 4: Smart Clutter Sweeper Modal */}
-      <ClutterSweeperModal
-        isOpen={isClutterSweeperOpen}
-        onClose={() => setIsClutterSweeperOpen(false)}
-        onPurged={() => {
-          onRefresh?.();
-          fetchThreads();
-        }}
-      />
+      {isClutterSweeperOpen && (
+        <Suspense fallback={null}>
+          <ClutterSweeperModal
+            isOpen={isClutterSweeperOpen}
+            onClose={() => setIsClutterSweeperOpen(false)}
+            onPurged={() => {
+              onRefresh?.();
+              fetchThreads();
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

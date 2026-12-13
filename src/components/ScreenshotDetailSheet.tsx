@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -45,8 +45,13 @@ import { classifyScreenshotPrecisely, getPreciseCategoryMeta } from '../utils/cl
 import { extractSmartActions, triggerCalendarDownload, type SmartActionItem } from '../utils/smartActions';
 import { downloadImageFile } from '../utils/fileDownload';
 import { useBackButton } from '../utils/backHandler';
-import { ScreenshotChatModal } from './ScreenshotChatModal';
-import { ThreadStitcherModal } from './ThreadStitcherModal';
+
+const ScreenshotChatModal = lazy(() =>
+  import('./ScreenshotChatModal').then((m) => ({ default: m.ScreenshotChatModal }))
+);
+const ThreadStitcherModal = lazy(() =>
+  import('./ThreadStitcherModal').then((m) => ({ default: m.ThreadStitcherModal }))
+);
 import {
   loadUntaintedImage,
   detectSensitiveRegions,
@@ -1242,7 +1247,7 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
     .filter(Boolean).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4 overscroll-none">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/45 sm:items-center sm:justify-center sm:p-4 overscroll-none">
       {/* Dismiss backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 
@@ -1342,7 +1347,7 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
         </div>
 
         {/* Screenshot Title Bar with Inline Renaming */}
-        <div className="border-b border-white/60 bg-white/50 px-4 py-3 backdrop-blur-md">
+        <div className="border-b border-white/60 bg-white/95 px-4 py-3">
           {isEditingName ? (
             <div className="space-y-2.5">
               <div className="relative flex items-center">
@@ -2900,8 +2905,8 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-[32px] bg-white/95 backdrop-blur-2xl border border-white p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45">
+          <div className="w-full max-w-sm rounded-[32px] bg-white/98 border border-white p-5 shadow-2xl space-y-4">
             <div className="flex items-start gap-3">
               <div className="plump-liquid-rose-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm">
                 <Trash2 className="h-5 w-5 stroke-[2.4] text-white" />
@@ -2944,36 +2949,40 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
       )}
 
       {/* Full-Screen Recall AI Chat Modal */}
-      {data?.screenshot && (
-        <ScreenshotChatModal
-          isOpen={isFullScreenChatOpen}
-          onClose={() => {
-            setIsFullScreenChatOpen(false);
-            setInitialChatPrompt(undefined);
-          }}
-          screenshot={data.screenshot}
-          chatMessages={chatMessages}
-          setChatMessages={setChatMessages}
-          initialPrompt={initialChatPrompt}
-          isPro={isPro}
-          onOpenSubscription={onOpenSubscription}
-        />
+      {isFullScreenChatOpen && data?.screenshot && (
+        <Suspense fallback={null}>
+          <ScreenshotChatModal
+            isOpen={isFullScreenChatOpen}
+            onClose={() => {
+              setIsFullScreenChatOpen(false);
+              setInitialChatPrompt(undefined);
+            }}
+            screenshot={data.screenshot}
+            chatMessages={chatMessages}
+            setChatMessages={setChatMessages}
+            initialPrompt={initialChatPrompt}
+            isPro={isPro}
+            onOpenSubscription={onOpenSubscription}
+          />
+        </Suspense>
       )}
 
       {/* Thread Stitcher Reel Modal inside Screenshot Detail Sheet */}
       {isThreadReelOpen && matchedThread && (
-        <ThreadStitcherModal
-          isOpen={isThreadReelOpen}
-          thread={matchedThread}
-          initialIndex={threadPartNumber - 1}
-          onClose={() => setIsThreadReelOpen(false)}
-          onSelectScreenshot={(id) => {
-            setIsThreadReelOpen(false);
-            if (onSelectRelated) {
-              onSelectRelated(id);
-            }
-          }}
-        />
+        <Suspense fallback={null}>
+          <ThreadStitcherModal
+            isOpen={isThreadReelOpen}
+            thread={matchedThread}
+            initialIndex={threadPartNumber - 1}
+            onClose={() => setIsThreadReelOpen(false)}
+            onSelectScreenshot={(id) => {
+              setIsThreadReelOpen(false);
+              if (onSelectRelated) {
+                onSelectRelated(id);
+              }
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

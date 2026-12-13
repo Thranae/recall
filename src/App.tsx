@@ -1,23 +1,65 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AuthView } from './components/AuthView';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type TabType } from './components/BottomNav';
 import { LibraryView } from './components/LibraryView';
-import { SearchView } from './components/SearchView';
-import { AlbumsView } from './components/AlbumsView';
-import { SettingsView } from './components/SettingsView';
-import { ScreenshotDetailSheet } from './components/ScreenshotDetailSheet';
-import { UploadSheet } from './components/UploadSheet';
-import { SubscriptionView } from './components/SubscriptionView';
 import { SplashScreen } from './components/SplashScreen';
 import { SignOutTransition } from './components/SignOutTransition';
 import { api } from './services/api';
 import { backHandler, useBackButton } from './utils/backHandler';
 import { getPrivacyCurtainEnabled } from './utils/biometricVault';
-import { SafeShareViewer } from './components/SafeShareViewer';
 import type { User, Screenshot, SearchResponse, SearchResultItem } from './types';
 import { Loader2, Shield } from 'lucide-react';
+
+const SafeShareViewer = lazy(() =>
+  import('./components/SafeShareViewer').then((m) => ({ default: m.SafeShareViewer }))
+);
+const SearchView = lazy(() =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const AlbumsView = lazy(() =>
+  import('./components/AlbumsView').then((m) => ({ default: m.AlbumsView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const ScreenshotDetailSheet = lazy(() =>
+  import('./components/ScreenshotDetailSheet').then((m) => ({ default: m.ScreenshotDetailSheet }))
+);
+const UploadSheet = lazy(() =>
+  import('./components/UploadSheet').then((m) => ({ default: m.UploadSheet }))
+);
+const SubscriptionView = lazy(() =>
+  import('./components/SubscriptionView').then((m) => ({ default: m.SubscriptionView }))
+);
+
+const TabLoadingFallback: React.FC = () => (
+  <div className="flex min-h-[45vh] items-center justify-center">
+    <Loader2 className="h-6 w-6 animate-spin text-[#3478F6]/80" />
+  </div>
+);
+
+const haveScreenshotsChanged = (prev: Screenshot[], next: Screenshot[]): boolean => {
+  if (prev.length !== next.length) return true;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (
+      a.id !== b.id ||
+      a.processing_status !== b.processing_status ||
+      a.category !== b.category ||
+      a.original_filename !== b.original_filename ||
+      a.updated_at !== b.updated_at ||
+      a.processing_error !== b.processing_error ||
+      a.ocr_text !== b.ocr_text ||
+      a.visual_description !== b.visual_description
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
 
 export const App: React.FC = () => {
   // Handle public Self-Destruct Safe Share links (/share/:token) cleanly without requiring login
@@ -27,7 +69,11 @@ export const App: React.FC = () => {
       : null;
 
   if (publicShareToken) {
-    return <SafeShareViewer token={publicShareToken} />;
+    return (
+      <Suspense fallback={<TabLoadingFallback />}>
+        <SafeShareViewer token={publicShareToken} />
+      </Suspense>
+    );
   }
 
   return <RecallMainApp />;
@@ -171,22 +217,47 @@ const RecallMainApp: React.FC = () => {
   }, [currentTab]);
 
   // Fetch screenshots (Always fetch full library so category chip counts and tabs remain 100% accurate)
-  const fetchScreenshots = useCallback(async () => {
+  const fetchScreenshots = useCallback(async (options?: { silent?: boolean }) => {
     if (!user) return;
-    setIsRefreshing(true);
-    const minDelay = new Promise((resolve) => setTimeout(resolve, 650));
+    const isSilent = options?.silent === true;
+    if (!isSilent) {
+      setIsRefreshing(true);
+    }
     try {
-      const [res] = await Promise.all([
-        api.getScreenshots(),
-        minDelay,
-      ]);
-      setScreenshots(res.screenshots);
+      const res = isSilent
+        ? await api.getScreenshots()
+        : (await Promise.all([
+            api.getScreenshots(),
+            new Promise((resolve) => setTimeout(resolve, 420)),
+          ]))[0];
+      setScreenshots((prev) => (haveScreenshotsChanged(prev, res.screenshots) ? res.screenshots : prev));
     } catch (err) {
       console.error('Failed to fetch screenshots:', err);
     } finally {
-      setIsRefreshing(false);
+      if (!isSilent) {
+        setIsRefreshing(false);
+      }
     }
   }, [user]);
+
+  const handleManualRefresh = useCallback(() => {
+    void fetchScreenshots();
+  }, [fetchScreenshots]);
+
+  // Pre-warm primary sheet chunks during idle time once signed in
+  useEffect(() => {
+    if (!user || showSplash) return;
+    const warm = () => {
+      void import('./components/ScreenshotDetailSheet');
+      void import('./components/UploadSheet');
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = (window as any).requestIdleCallback(warm, { timeout: 1500 });
+      return () => (window as any).cancelIdleCallback?.(idleId);
+    }
+    const timer = setTimeout(warm, 700);
+    return () => clearTimeout(timer);
+  }, [user, showSplash]);
 
   useEffect(() => {
     if (user) {
@@ -213,7 +284,7 @@ const RecallMainApp: React.FC = () => {
         while (!cancelled) {
           const res = await api.processPendingScreenshots();
           if (cancelled) break;
-          await fetchScreenshots();
+          await fetchScreenshots({ silent: true });
           if (!res.processed) break;
         }
       } catch {
@@ -221,7 +292,11 @@ const RecallMainApp: React.FC = () => {
           api
             .getScreenshots()
             .then((res) => {
-              if (!cancelled) setScreenshots(res.screenshots);
+              if (!cancelled) {
+                setScreenshots((prev) =>
+                  haveScreenshotsChanged(prev, res.screenshots) ? res.screenshots : prev
+                );
+              }
             })
             .catch(() => {});
         }
@@ -419,7 +494,7 @@ const RecallMainApp: React.FC = () => {
   return (
     <>
       {isPrivacyCurtainActive && (
-        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#F3F7FC]/95 backdrop-blur-2xl select-none">
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#F3F7FC]/95 backdrop-blur-md select-none">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#3478F6]/12 text-[#3478F6] mb-3">
             <Shield className="h-8 w-8 stroke-[2.2]" />
           </div>
@@ -466,7 +541,7 @@ const RecallMainApp: React.FC = () => {
         title="Recall"
         isProcessing={processingCount > 0}
         processingCount={processingCount}
-        onRefresh={fetchScreenshots}
+        onRefresh={handleManualRefresh}
         isRefreshing={isRefreshing}
         showSearch={currentTab !== 'search'}
         searchQuery={libraryFilterQuery}
@@ -499,7 +574,7 @@ const RecallMainApp: React.FC = () => {
             onSelectCategory={setSelectedCategory}
             onSelectScreenshot={(id) => handleOpenDetail(id)}
             onOpenUpload={() => setIsUploadOpen(true)}
-            onRefresh={fetchScreenshots}
+            onRefresh={handleManualRefresh}
             filterQuery={libraryFilterQuery}
             onFilterChange={setLibraryFilterQuery}
             onSelectionModeChange={setIsSelectionMode}
@@ -517,44 +592,50 @@ const RecallMainApp: React.FC = () => {
         )}
 
         {currentTab === 'search' && (
-          <SearchView
-            query={query}
-            onChangeQuery={setQuery}
-            onSubmitSearch={handleSearch}
-            onClearSearch={handleClearSearch}
-            selectedCategory={searchCategory}
-            onSelectCategory={setSearchCategory}
-            isSearching={isSearching}
-            searchResults={searchResults}
-            searchError={searchError}
-            onRetrySearch={() => handleSearch()}
-            onSelectScreenshot={(id, res) => handleOpenDetail(id, res)}
-            isPaid={isPaid}
-            onOpenSubscription={() => setIsSubscriptionOpen(true)}
-          />
+          <Suspense fallback={<TabLoadingFallback />}>
+            <SearchView
+              query={query}
+              onChangeQuery={setQuery}
+              onSubmitSearch={handleSearch}
+              onClearSearch={handleClearSearch}
+              selectedCategory={searchCategory}
+              onSelectCategory={setSearchCategory}
+              isSearching={isSearching}
+              searchResults={searchResults}
+              searchError={searchError}
+              onRetrySearch={() => handleSearch()}
+              onSelectScreenshot={(id, res) => handleOpenDetail(id, res)}
+              isPaid={isPaid}
+              onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            />
+          </Suspense>
         )}
 
         {currentTab === 'albums' && (
-          <AlbumsView
-            screenshots={screenshots}
-            onSelectScreenshot={(id) => handleOpenDetail(id)}
-            onRefresh={fetchScreenshots}
-            onModalStateChange={setIsAlbumsModalOpen}
-            isIndexing={processingCount > 0}
-            isPro={user?.subscription_tier === 'pro'}
-            userId={user.id}
-            onOpenSubscription={() => setIsSubscriptionOpen(true)}
-          />
+          <Suspense fallback={<TabLoadingFallback />}>
+            <AlbumsView
+              screenshots={screenshots}
+              onSelectScreenshot={(id) => handleOpenDetail(id)}
+              onRefresh={handleManualRefresh}
+              onModalStateChange={setIsAlbumsModalOpen}
+              isIndexing={processingCount > 0}
+              isPro={user?.subscription_tier === 'pro'}
+              userId={user.id}
+              onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            />
+          </Suspense>
         )}
 
         {currentTab === 'settings' && (
-          <SettingsView
-            user={user}
-            screenshots={screenshots}
-            onLogout={handleLogout}
-            onRefresh={fetchScreenshots}
-            onOpenSubscription={() => setIsSubscriptionOpen(true)}
-          />
+          <Suspense fallback={<TabLoadingFallback />}>
+            <SettingsView
+              user={user}
+              screenshots={screenshots}
+              onLogout={handleLogout}
+              onRefresh={handleManualRefresh}
+              onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            />
+          </Suspense>
         )}
       </main>
 
@@ -587,60 +668,72 @@ const RecallMainApp: React.FC = () => {
       />
 
       {/* Upload Mobile Sheet */}
-      <UploadSheet
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        user={user}
-        currentScreenshotCount={screenshots.length}
-        onOpenSubscription={() => setIsSubscriptionOpen(true)}
-        initialFiles={sharedIntakeFiles}
-        onClearInitialFiles={() => setSharedIntakeFiles([])}
-        onUploadSuccess={() => {
-          fetchScreenshots();
-        }}
-      />
+      {isUploadOpen && (
+        <Suspense fallback={null}>
+          <UploadSheet
+            isOpen={isUploadOpen}
+            onClose={() => setIsUploadOpen(false)}
+            user={user}
+            currentScreenshotCount={screenshots.length}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            initialFiles={sharedIntakeFiles}
+            onClearInitialFiles={() => setSharedIntakeFiles([])}
+            onUploadSuccess={() => {
+              void fetchScreenshots();
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Subscription & Cloud Membership Dedicated View */}
-      <SubscriptionView
-        isOpen={isSubscriptionOpen}
-        onClose={() => setIsSubscriptionOpen(false)}
-        user={user}
-        onSubscriptionUpdated={(updatedUser) => {
-          setUser(updatedUser);
-          fetchScreenshots();
-        }}
-      />
+      {isSubscriptionOpen && (
+        <Suspense fallback={null}>
+          <SubscriptionView
+            isOpen={isSubscriptionOpen}
+            onClose={() => setIsSubscriptionOpen(false)}
+            user={user}
+            onSubscriptionUpdated={(updatedUser) => {
+              setUser(updatedUser);
+              void fetchScreenshots();
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Screenshot Detail Mobile Sheet */}
-      <ScreenshotDetailSheet
-        screenshotId={selectedScreenshotId}
-        initialScreenshot={screenshots.find((s) => s.id === selectedScreenshotId)}
-        searchResult={selectedSearchResult}
-        isPaid={isPaid}
-        isPro={user?.subscription_tier === 'pro'}
-        onOpenSubscription={() => setIsSubscriptionOpen(true)}
-        onClose={() => {
-          setSelectedScreenshotId(null);
-          setSelectedSearchResult(undefined);
-        }}
-        onDeleted={() => {
-          fetchScreenshots();
-        }}
-        onUpdated={() => {
-          fetchScreenshots();
-        }}
-        onSelectTag={(tag) => {
-          setSelectedScreenshotId(null);
-          setSelectedSearchResult(undefined);
-          setSearchCategory('all');
-          setQuery(tag);
-          setCurrentTab('search');
-        }}
-        onSelectRelated={(id) => {
-          setSelectedSearchResult(undefined);
-          setSelectedScreenshotId(id);
-        }}
-      />
+      {selectedScreenshotId && (
+        <Suspense fallback={null}>
+          <ScreenshotDetailSheet
+            screenshotId={selectedScreenshotId}
+            initialScreenshot={screenshots.find((s) => s.id === selectedScreenshotId)}
+            searchResult={selectedSearchResult}
+            isPaid={isPaid}
+            isPro={user?.subscription_tier === 'pro'}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
+            onClose={() => {
+              setSelectedScreenshotId(null);
+              setSelectedSearchResult(undefined);
+            }}
+            onDeleted={() => {
+              void fetchScreenshots();
+            }}
+            onUpdated={() => {
+              void fetchScreenshots();
+            }}
+            onSelectTag={(tag) => {
+              setSelectedScreenshotId(null);
+              setSelectedSearchResult(undefined);
+              setSearchCategory('all');
+              setQuery(tag);
+              setCurrentTab('search');
+            }}
+            onSelectRelated={(id) => {
+              setSelectedSearchResult(undefined);
+              setSelectedScreenshotId(id);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Android Hardware Back Press Exit Toast */}
       <AnimatePresence>

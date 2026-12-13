@@ -441,14 +441,14 @@ export const SubscriptionView: React.FC<SubscriptionViewProps> = ({
 
           {/* Sticky iOS Navigation Header */}
           <header
-            className="sticky top-0 z-30 w-full backdrop-blur-2xl bg-white/85 border-b border-white/90 shadow-[0_4px_20px_-4px_rgba(23,43,77,0.06)] touch-none"
+            className="sticky top-0 z-30 w-full backdrop-blur-md bg-white/92 border-b border-white/90 shadow-[0_4px_20px_-4px_rgba(23,43,77,0.06)] touch-none"
             style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.75rem)' }}
           >
             <div className="max-w-lg mx-auto px-3 sm:px-4 h-13 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="plump-glass-pill flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold text-[#172B4D] active:scale-95 transition-all cursor-pointer shadow-xs shrink-0"
+                className="plump-glass-pill flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold text-[#172B4D] active:scale-95 transition-transform cursor-pointer shadow-xs shrink-0"
               >
                 <ChevronLeft className="h-4.5 w-4.5 text-[#3478F6] stroke-[2.4]" />
                 <span>Back</span>

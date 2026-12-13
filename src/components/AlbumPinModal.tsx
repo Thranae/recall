@@ -225,18 +225,16 @@ export const AlbumPinModal: React.FC<AlbumPinModalProps> = ({
 
   return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 bg-slate-950/50 backdrop-blur-md select-none touch-none overscroll-none">
+      <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 bg-slate-950/55 select-none touch-none overscroll-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 12 }}
+          initial={{ opacity: 0, scale: 0.94, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 12 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          exit={{ opacity: 0, scale: 0.94, y: 10 }}
+          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-[88vw] max-w-[280px] rounded-[30px] p-4 text-slate-800 flex flex-col items-center overflow-hidden"
           style={{
             background:
-              'linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 250, 255, 0.95) 50%, rgba(235, 244, 255, 0.92) 100%)',
-            backdropFilter: 'blur(28px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+              'linear-gradient(165deg, rgba(255, 255, 255, 0.99) 0%, rgba(246, 250, 255, 0.98) 50%, rgba(235, 244, 255, 0.96) 100%)',
             boxShadow:
               '0 16px 48px -4px rgba(23, 43, 77, 0.28), inset 0 2px 2px #FFFFFF, inset 0 -1.5px 2px rgba(52, 120, 246, 0.08)',
             border: '1.5px solid rgba(255, 255, 255, 0.95)',

@@ -106,7 +106,7 @@ export const UploadSheet: React.FC<UploadSheetProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/35 backdrop-blur-sm sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/40 sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
       {/* Dismiss backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 

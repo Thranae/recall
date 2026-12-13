@@ -272,7 +272,7 @@ export const ThreadStitcherModal: React.FC<ThreadStitcherModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && activeThread && (
-        <div className="fixed inset-0 z-[70] flex flex-col justify-end bg-black/60 backdrop-blur-xs sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
+        <div className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/55 sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
           {/* Backdrop dismissal */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -301,7 +301,7 @@ export const ThreadStitcherModal: React.FC<ThreadStitcherModalProps> = ({
 
             {/* 1. Header Bar: Full Safe-Area Padding & Symmetrical Justification */}
             <header
-              className="relative z-20 flex items-center justify-between border-b border-white/80 px-4 sm:px-5 py-2.5 bg-white/85 backdrop-blur-xl shrink-0 shadow-2xs"
+              className="relative z-20 flex items-center justify-between border-b border-white/80 px-4 sm:px-5 py-2.5 bg-white/95 backdrop-blur-md shrink-0 shadow-2xs"
               style={{
                 paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))',
               }}
@@ -543,7 +543,7 @@ export const ThreadStitcherModal: React.FC<ThreadStitcherModalProps> = ({
 
             {/* 3. Footer Bar: Plump Glass Actions & Safe Area Padding */}
             <footer
-              className="border-t border-white/80 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 bg-white/85 backdrop-blur-xl shrink-0"
+              className="border-t border-white/80 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md shrink-0"
               style={{
                 paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
               }}

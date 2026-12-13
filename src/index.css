@@ -469,12 +469,10 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(243, 247, 252, 0.82) 50%,
-    rgba(255, 255, 255, 0.92) 100%
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(245, 249, 254, 0.95) 50%,
+    rgba(255, 255, 255, 0.97) 100%
   ) !important;
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.95) !important;
   border-top-width: 1.5px !important;
@@ -501,11 +499,9 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(243, 247, 252, 0.94) 100%
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(244, 248, 253, 0.97) 100%
   ) !important;
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.98) !important;
   border-top-width: 2px !important;
   border-top-color: #FFFFFF !important;
@@ -525,12 +521,10 @@ input, textarea {
   border-radius: 9999px;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(247, 250, 255, 0.90) 50%,
-    rgba(235, 244, 255, 0.84) 100%
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(247, 250, 255, 0.95) 50%,
+    rgba(238, 246, 255, 0.92) 100%
   ) !important;
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
   border-top-width: 2px !important;
   border-top-color: #FFFFFF !important;
@@ -668,12 +662,10 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(246, 250, 255, 0.94) 50%,
-    rgba(230, 241, 255, 0.88) 100%
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(246, 250, 255, 0.96) 50%,
+    rgba(235, 244, 255, 0.93) 100%
   ) !important;
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
   border-top-width: 2px !important;
   border-top-color: #FFFFFF !important;
@@ -703,10 +695,8 @@ input, textarea {
   background: linear-gradient(
     145deg,
     #FFFFFF 0%,
-    rgba(243, 248, 255, 0.90) 100%
+    rgba(244, 249, 255, 0.96) 100%
   ) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 1) !important;
   border-top-color: #FFFFFF !important;
   border-bottom-color: rgba(185, 217, 255, 0.40) !important;
@@ -723,14 +713,12 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(246, 250, 255, 0.88) 50%,
-    rgba(236, 244, 254, 0.82) 100%
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(247, 250, 255, 0.95) 50%,
+    rgba(239, 246, 255, 0.92) 100%
   ) !important;
-  backdrop-filter: blur(16px) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
   box-shadow: 
     0 4px 16px -2px rgba(23, 43, 77, 0.05),
     0 1px 3px rgba(52, 120, 246, 0.02),
@@ -739,7 +727,7 @@ input, textarea {
     inset 0 0 12px 0 rgba(185, 217, 255, 0.12) !important;
   color: #172B4D !important;
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-input::before,
@@ -956,11 +944,9 @@ input, textarea {
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.98) 0%,
-    rgba(246, 250, 255, 0.95) 45%,
-    rgba(230, 242, 255, 0.90) 100%
+    rgba(246, 250, 255, 0.96) 45%,
+    rgba(235, 244, 255, 0.94) 100%
   ) !important;
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.95) !important;
   border-top-color: #FFFFFF !important;
   border-bottom-color: rgba(185, 217, 255, 0.45) !important;
@@ -1108,12 +1094,10 @@ input, textarea {
   position: relative;
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(246, 250, 255, 0.94) 50%,
-    rgba(230, 241, 255, 0.88) 100%
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(246, 250, 255, 0.96) 50%,
+    rgba(235, 244, 255, 0.93) 100%
   ) !important;
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1.5px solid rgba(255, 255, 255, 0.98) !important;
   border-top-width: 2px !important;
   border-top-color: #FFFFFF !important;
@@ -1318,7 +1302,7 @@ input, textarea {
   font-weight: 800 !important;
   border-radius: 9999px;
   overflow: hidden;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
 .plump-toggle-active::before {
@@ -1375,4 +1359,13 @@ iframe.razorpay-checkout-frame {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ========================================================
+   GRID RENDERING PERFORMANCE: LAYOUT & PAINT CONTAINMENT
+   ======================================================== */
+.screenshot-grid-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  contain: layout style paint;
 }

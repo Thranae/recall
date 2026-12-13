@@ -66,7 +66,7 @@ export const VaultDigestModal: React.FC<VaultDigestModalProps> = ({
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/60 backdrop-blur-xs sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
+    <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-slate-950/55 sm:items-center sm:justify-center sm:p-4 touch-none overscroll-none">
       <div className="absolute inset-0" onClick={onClose} />
 
       <motion.div

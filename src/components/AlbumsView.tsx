@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FolderHeart,
@@ -23,11 +23,20 @@ import { api } from '../services/api';
 import { classifyScreenshotPrecisely, type PreciseCategory } from '../utils/classifier';
 import { useBackButton } from '../utils/backHandler';
 import { ScreenshotCard } from './ScreenshotCard';
-import { AlbumStoryModal } from './AlbumStoryModal';
-import { CreateAlbumModal } from './CreateAlbumModal';
-import { ThreadStitcherModal } from './ThreadStitcherModal';
-import { AlbumPinModal } from './AlbumPinModal';
 import { getDecoyPinHash } from '../utils/biometricVault';
+
+const AlbumStoryModal = lazy(() =>
+  import('./AlbumStoryModal').then((m) => ({ default: m.AlbumStoryModal }))
+);
+const CreateAlbumModal = lazy(() =>
+  import('./CreateAlbumModal').then((m) => ({ default: m.CreateAlbumModal }))
+);
+const ThreadStitcherModal = lazy(() =>
+  import('./ThreadStitcherModal').then((m) => ({ default: m.ThreadStitcherModal }))
+);
+const AlbumPinModal = lazy(() =>
+  import('./AlbumPinModal').then((m) => ({ default: m.AlbumPinModal }))
+);
 
 interface AlbumsViewProps {
   screenshots: Screenshot[];
@@ -237,6 +246,25 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     });
     setSelectedAlbumId(null);
   };
+
+  const handleSelectCardId = useCallback(
+    (id: string) => {
+      onSelectScreenshot(id);
+    },
+    [onSelectScreenshot]
+  );
+
+  const handleOpenThreadReel = useCallback(
+    (t: ThreadGroup, initialIndex?: number) => {
+      if (!isPro) {
+        onOpenSubscription?.();
+        return;
+      }
+      setSelectedThread(t);
+      setSelectedThreadInitialIndex(initialIndex ?? 0);
+    },
+    [isPro, onOpenSubscription]
+  );
 
   const handleLockCustomAlbumPrompt = (album: Album) => {
     if (!isPro) {
@@ -1138,16 +1166,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
                 <ScreenshotCard
                   key={s.id}
                   screenshot={s}
-                  onClick={() => onSelectScreenshot(s.id)}
+                  onSelectId={handleSelectCardId}
                   threadGroup={threadByScreenshotId.get(s.id)}
-                  onOpenThreadReel={(t, initialIndex) => {
-                    if (!isPro) {
-                      onOpenSubscription?.();
-                      return;
-                    }
-                    setSelectedThread(t);
-                    setSelectedThreadInitialIndex(initialIndex ?? 0);
-                  }}
+                  onOpenThreadReel={handleOpenThreadReel}
                 />
               ))}
             </div>
@@ -1530,60 +1551,70 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
 
       {/* Story Reel Modal */}
       {storyTarget && (
-        <AlbumStoryModal
-          isOpen={isStoryOpen}
-          onClose={() => {
-            setIsStoryOpen(false);
-            setStoryTarget(null);
-          }}
-          title={storyTarget.title}
-          albumEmoji={storyTarget.emoji}
-          accentColor={storyTarget.accentColor}
-          screenshots={storyTarget.screenshots}
-          onOpenDetail={(id) => {
-            setIsStoryOpen(false);
-            setStoryTarget(null);
-            onSelectScreenshot(id);
-          }}
-        />
+        <Suspense fallback={null}>
+          <AlbumStoryModal
+            isOpen={isStoryOpen}
+            onClose={() => {
+              setIsStoryOpen(false);
+              setStoryTarget(null);
+            }}
+            title={storyTarget.title}
+            albumEmoji={storyTarget.emoji}
+            accentColor={storyTarget.accentColor}
+            screenshots={storyTarget.screenshots}
+            onOpenDetail={(id) => {
+              setIsStoryOpen(false);
+              setStoryTarget(null);
+              onSelectScreenshot(id);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Create Album Modal */}
-      <CreateAlbumModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onCreateAlbum={handleCreateAlbum}
-        allScreenshots={screenshots}
-        isPro={isPro}
-        onOpenSubscription={onOpenSubscription}
-      />
+      {isCreateOpen && (
+        <Suspense fallback={null}>
+          <CreateAlbumModal
+            isOpen={isCreateOpen}
+            onClose={() => setIsCreateOpen(false)}
+            onCreateAlbum={handleCreateAlbum}
+            allScreenshots={screenshots}
+            isPro={isPro}
+            onOpenSubscription={onOpenSubscription}
+          />
+        </Suspense>
+      )}
 
       {/* Pro PIN Unlock & Passcode Modal */}
-      {pinModalConfig.album && (
-        <AlbumPinModal
-          isOpen={pinModalConfig.isOpen}
-          mode={pinModalConfig.mode}
-          albumTitle={pinModalConfig.album.title}
-          userId={userId}
-          expectedPinHash={pinModalConfig.album.pinHash}
-          expectedDecoyHash={getDecoyPinHash(userId)}
-          onSuccess={handlePinModalSuccess}
-          onClose={() => setPinModalConfig((prev) => ({ ...prev, isOpen: false }))}
-        />
+      {pinModalConfig.album && pinModalConfig.isOpen && (
+        <Suspense fallback={null}>
+          <AlbumPinModal
+            isOpen={pinModalConfig.isOpen}
+            mode={pinModalConfig.mode}
+            albumTitle={pinModalConfig.album.title}
+            userId={userId}
+            expectedPinHash={pinModalConfig.album.pinHash}
+            expectedDecoyHash={getDecoyPinHash(userId)}
+            onSuccess={handlePinModalSuccess}
+            onClose={() => setPinModalConfig((prev) => ({ ...prev, isOpen: false }))}
+          />
+        </Suspense>
       )}
 
       {/* Thread Stitcher Reel Modal inside Album */}
       {selectedThread && (
-        <ThreadStitcherModal
-          isOpen={Boolean(selectedThread)}
-          thread={selectedThread}
-          initialIndex={selectedThreadInitialIndex}
-          onClose={() => setSelectedThread(null)}
-          onSelectScreenshot={(id) => {
-            setSelectedThread(null);
-            onSelectScreenshot(id);
-          }}
-        />
+        <Suspense fallback={null}>
+          <ThreadStitcherModal
+            isOpen={Boolean(selectedThread)}
+            thread={selectedThread}
+            initialIndex={selectedThreadInitialIndex}
+            onClose={() => setSelectedThread(null)}
+            onSelectScreenshot={(id) => {
+              setSelectedThread(null);
+              onSelectScreenshot(id);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

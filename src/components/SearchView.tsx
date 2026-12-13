@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useCallback } from 'react';
 import {
   Search,
   X,
@@ -21,7 +21,10 @@ import {
 import { api } from '../services/api';
 import type { SearchResponse, SearchResultItem, VaultAnswer, ThreadGroup } from '../types';
 import { ScreenshotCard } from './ScreenshotCard';
-import { ThreadStitcherModal } from './ThreadStitcherModal';
+
+const ThreadStitcherModal = lazy(() =>
+  import('./ThreadStitcherModal').then((m) => ({ default: m.ThreadStitcherModal }))
+);
 
 interface SearchViewProps {
   query: string;
@@ -179,6 +182,18 @@ export const SearchView: React.FC<SearchViewProps> = ({
     if (isAskingAi) return;
     await runAskWithText(query);
   };
+
+  const handleSelectCardId = useCallback(
+    (id: string, searchResult?: SearchResultItem) => {
+      onSelectScreenshot(id, searchResult);
+    },
+    [onSelectScreenshot]
+  );
+
+  const handleOpenThreadReel = useCallback((t: ThreadGroup, initialIndex?: number) => {
+    setSelectedThread(t);
+    setSelectedThreadInitialIndex(initialIndex ?? 0);
+  }, []);
 
   const handleToggleVoice = () => {
     if (!speechSupported) {
@@ -579,12 +594,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   key={item.screenshot.id}
                   screenshot={item.screenshot}
                   searchResult={item}
-                  onClick={() => onSelectScreenshot(item.screenshot.id, item)}
+                  onSelectId={handleSelectCardId}
                   threadGroup={threadByScreenshotId.get(item.screenshot.id)}
-                  onOpenThreadReel={(t, initialIndex) => {
-                    setSelectedThread(t);
-                    setSelectedThreadInitialIndex(initialIndex ?? 0);
-                  }}
+                  onOpenThreadReel={handleOpenThreadReel}
                 />
               ))}
             </div>
@@ -594,16 +606,18 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
       {/* Thread Stitcher Reel Modal inside Search */}
       {selectedThread && (
-        <ThreadStitcherModal
-          isOpen={Boolean(selectedThread)}
-          thread={selectedThread}
-          initialIndex={selectedThreadInitialIndex}
-          onClose={() => setSelectedThread(null)}
-          onSelectScreenshot={(id) => {
-            setSelectedThread(null);
-            onSelectScreenshot(id);
-          }}
-        />
+        <Suspense fallback={null}>
+          <ThreadStitcherModal
+            isOpen={Boolean(selectedThread)}
+            thread={selectedThread}
+            initialIndex={selectedThreadInitialIndex}
+            onClose={() => setSelectedThread(null)}
+            onSelectScreenshot={(id) => {
+              setSelectedThread(null);
+              onSelectScreenshot(id);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -115,9 +115,9 @@ export const CreateAlbumModal: React.FC<CreateAlbumModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 animate-fadeIn">
       <div
-        className="relative w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-[#F3F7FC]/95 border border-white/60 shadow-2xl overflow-hidden backdrop-blur-xl"
+        className="relative w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl bg-[#F3F7FC] border border-white/90 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}

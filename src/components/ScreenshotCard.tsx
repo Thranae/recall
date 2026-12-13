@@ -22,14 +22,17 @@ import { extractPreciseCardHighlight } from '../utils/smartActions';
 interface ScreenshotCardProps {
   screenshot: Screenshot;
   searchResult?: SearchResultItem;
-  onClick: () => void;
+  onClick?: () => void;
+  onSelectId?: (id: string, searchResult?: SearchResultItem) => void;
   isSelectionMode?: boolean;
   isSelected?: boolean;
   isDeleting?: boolean;
   deleteCountdown?: number;
   onUndoDelete?: () => void;
   onToggleSelect?: () => void;
+  onToggleSelectId?: (id: string) => void;
   onLongPress?: () => void;
+  onLongPressId?: (id: string) => void;
   threadGroup?: import('../types').ThreadGroup;
   onOpenThreadReel?: (thread: import('../types').ThreadGroup, initialIndex?: number) => void;
 }
@@ -53,13 +56,16 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
   screenshot,
   searchResult,
   onClick,
+  onSelectId,
   isSelectionMode = false,
   isSelected = false,
   isDeleting = false,
   deleteCountdown,
   onUndoDelete,
   onToggleSelect,
+  onToggleSelectId,
   onLongPress,
+  onLongPressId,
   threadGroup,
   onOpenThreadReel,
 }) => {
@@ -95,7 +101,11 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
           navigator.vibrate(12);
         } catch {}
       }
-      onLongPress?.();
+      if (onLongPressId) {
+        onLongPressId(screenshot.id);
+      } else {
+        onLongPress?.();
+      }
     }, 360);
   };
 
@@ -149,9 +159,15 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
           navigator.vibrate(10);
         } catch {}
       }
-      onToggleSelect?.();
+      if (onToggleSelectId) {
+        onToggleSelectId(screenshot.id);
+      } else {
+        onToggleSelect?.();
+      }
+    } else if (onSelectId) {
+      onSelectId(screenshot.id, searchResult);
     } else {
-      onClick();
+      onClick?.();
     }
   };
 
@@ -177,10 +193,24 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
   };
 
   const isReady = screenshot.processing_status === 'ready';
-  const preciseCategory = isReady ? classifyScreenshotPrecisely(screenshot) : 'unprocessed';
+  const preciseCategory = React.useMemo(
+    () => (isReady ? classifyScreenshotPrecisely(screenshot) : 'unprocessed'),
+    [isReady, screenshot]
+  );
   const { badgeText: label, icon: CatIcon } = getPreciseCategoryMeta(preciseCategory);
   const tags = screenshot.tags || [];
-  const preciseHighlight = isReady ? extractPreciseCardHighlight(screenshot) : null;
+  const preciseHighlight = React.useMemo(
+    () => (isReady ? extractPreciseCardHighlight(screenshot) : null),
+    [isReady, screenshot]
+  );
+  const formattedDate = React.useMemo(
+    () =>
+      new Date(screenshot.created_at).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+      }),
+    [screenshot.created_at]
+  );
 
   return (
     <div
@@ -196,13 +226,16 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (isSelectionMode) {
-            onToggleSelect?.();
+            if (onToggleSelectId) onToggleSelectId(screenshot.id);
+            else onToggleSelect?.();
+          } else if (onSelectId) {
+            onSelectId(screenshot.id, searchResult);
           } else {
-            onClick();
+            onClick?.();
           }
         }
       }}
-      className={`liquid-glass-card relative flex flex-col overflow-hidden rounded-[22px] select-none cursor-pointer transition-transform duration-150 ${
+      className={`liquid-glass-card screenshot-grid-card relative flex flex-col overflow-hidden rounded-[22px] select-none cursor-pointer transition-transform duration-150 ${
         isDeleting
           ? 'scale-[0.96] ring-2 ring-rose-500/80 shadow-[0_0_24px_rgba(244,63,94,0.30)]'
           : isSelected
@@ -319,11 +352,12 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
           <img
             src={imageUrl}
             alt={screenshot.original_filename}
+            loading="lazy"
             decoding="async"
             onError={handleImageError}
             draggable={false}
             className={`h-full w-full object-cover pointer-events-none select-none ${
-              isDeleting ? 'grayscale contrast-90 brightness-75 scale-95 transition-all duration-300' : ''
+              isDeleting ? 'grayscale contrast-90 brightness-75 scale-95 transition-transform duration-200' : ''
             }`}
             style={{
               WebkitTouchCallout: 'none',
@@ -364,7 +398,7 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
                   ? 'bg-rose-500 text-white ring-2 ring-white'
                   : isSelected
                   ? 'bg-[#3478F6] text-white ring-2 ring-white'
-                  : 'bg-black/35 backdrop-blur-md border-[1.5px] border-white/90 text-transparent'
+                  : 'bg-black/45 border-[1.5px] border-white/90 text-transparent'
               }`}
             >
               {isDeleting ? (
@@ -393,7 +427,7 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
               <span className="text-[9.5px]">Failed</span>
             </span>
           ) : (
-            <span className="liquid-filter-chip liquid-filter-chip-xs shadow-sm bg-white/92 text-amber-700 border border-amber-200/70 font-bold flex items-center gap-1 backdrop-blur-md">
+            <span className="liquid-filter-chip liquid-filter-chip-xs shadow-sm bg-white/95 text-amber-700 border border-amber-200/70 font-bold flex items-center gap-1">
               <Loader2 className="h-2.5 w-2.5 animate-spin text-amber-500 stroke-[2.4]" />
               <span className="text-[9.5px] font-bold tracking-tight">AI Analyzing…</span>
             </span>
@@ -447,7 +481,7 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
 
       {/* Card Info Details / Precise Answer Presentation */}
       {searchResult ? (
-        <div className="p-3 bg-white/75 backdrop-blur-xs border-t border-white/80 space-y-1">
+        <div className="p-3 bg-white/90 border-t border-white/80 space-y-1">
           {searchResult.precise_value ? (
             <div>
               <div className="flex items-center justify-between gap-1 mb-1">
@@ -542,10 +576,7 @@ const ScreenshotCardComponent: React.FC<ScreenshotCardProps> = ({
               </span>
             ) : null}
             <span className="font-mono text-[10px] text-slate-400 shrink-0 ml-auto">
-              {new Date(screenshot.created_at).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric',
-              })}
+              {formattedDate}
             </span>
           </div>
         </div>

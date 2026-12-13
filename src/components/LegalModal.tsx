@@ -42,13 +42,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5 bg-slate-950/45 backdrop-blur-xl touch-none overscroll-none">
+      <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5 bg-slate-950/50 touch-none overscroll-none">
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
+          initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 16 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-[32px] border border-white/95 bg-white/95 shadow-[0_24px_64px_rgba(23,43,77,0.22)] backdrop-blur-2xl overflow-hidden text-slate-800 touch-auto overscroll-contain"
+          exit={{ opacity: 0, scale: 0.96, y: 12 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-[32px] border border-white/95 bg-white shadow-[0_24px_64px_rgba(23,43,77,0.22)] overflow-hidden text-slate-800 touch-auto overscroll-contain"
         >
           {/* Mobile Sheet Drag Handle */}
           <div className="pt-2.5 pb-1 flex justify-center sm:hidden bg-slate-50/80">
@@ -69,7 +69,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/70 text-slate-600 hover:bg-slate-200 active:scale-95 transition-all cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/70 text-slate-600 hover:bg-slate-200 active:scale-95 transition-transform cursor-pointer"
               aria-label="Close legal modal"
             >
               <X className="h-4 w-4 stroke-[2.2]" />
