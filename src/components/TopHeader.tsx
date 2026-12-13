@@ -110,7 +110,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
       <div className="max-w-md mx-auto px-4 pt-2">
         {/* Separate Floating Top Capsule like Bottom Nav Bar */}
-        <header className="pointer-events-auto relative rounded-[32px] top-glass-bar px-4 h-13.5 flex items-center justify-between">
+        <header className="pointer-events-auto relative rounded-[32px] top-glass-bar px-3.5 sm:px-4 h-13.5 flex items-center justify-between gap-2 overflow-hidden">
           {/* Top specular highlight hairline */}
           <div
             className="absolute top-0 left-6 right-6 h-px pointer-events-none rounded-full"
@@ -161,9 +161,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <div
                 onPointerUp={handleBrandPointerUp}
                 title="Double-tap Recall"
-                className="relative flex items-center gap-2.5 cursor-pointer select-none active:scale-[0.97] transition-transform duration-150 ease-out"
+                className="relative flex min-w-0 items-center gap-2 cursor-pointer select-none active:scale-[0.97] transition-transform duration-150 ease-out"
               >
-                <div className="relative flex items-center justify-center">
+                <div className="relative flex shrink-0 items-center justify-center">
                   {brandPulseSeq > 0 && (
                     <span
                       key={`halo-${brandPulseSeq}`}
@@ -186,13 +186,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         : undefined
                     }
                   >
-                    <RecallEmblem className="h-9 w-9" glow={brandPulseSeq > 0} />
+                    <RecallEmblem className="h-8.5 w-8.5" glow={brandPulseSeq > 0} />
                   </div>
                 </div>
 
                 {/* Distinctive Recall Wordmark & Subscription Badge */}
-                <div className="flex items-center gap-1.5">
-                  <h1 className="font-['Outfit'] text-[18.5px] font-extrabold tracking-[-0.03em] text-[#172B4D] leading-none select-none">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h1 className="font-['Outfit'] text-[18px] font-extrabold tracking-[-0.03em] text-[#172B4D] leading-none select-none whitespace-nowrap">
                     {title || 'Recall'}
                     <span
                       key={`dot-${brandPulseSeq}`}
@@ -220,9 +220,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         onOpenSubscription?.();
                       }}
                       title="Recall Pro Active — Tap to view perks"
-                      className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500/15 via-yellow-400/25 to-amber-500/15 px-2 py-0.5 border border-amber-400/40 text-[9.5px] font-black tracking-wider text-amber-700 shadow-2xs cursor-pointer active:scale-95 transition-transform"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-amber-500/15 via-yellow-400/25 to-amber-500/15 px-1.5 py-0.5 border border-amber-400/40 text-[9px] font-black tracking-wider text-amber-700 shadow-2xs cursor-pointer active:scale-95 transition-transform"
                     >
-                      <Crown className="h-2.5 w-2.5 text-amber-600 fill-amber-500" />
+                      <Crown className="h-2.5 w-2.5 shrink-0 text-amber-600 fill-amber-500" />
                       <span>PRO</span>
                     </button>
                   ) : isBasic ? (
@@ -233,9 +233,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         onOpenSubscription?.();
                       }}
                       title="Recall Basic Active — Tap to upgrade to Pro"
-                      className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 text-blue-700 px-2 py-0.5 border border-blue-400/30 text-[9.5px] font-black tracking-wider shadow-2xs cursor-pointer active:scale-95 transition-transform"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-blue-500/15 text-blue-700 px-1.5 py-0.5 border border-blue-400/30 text-[9px] font-black tracking-wider shadow-2xs cursor-pointer active:scale-95 transition-transform"
                     >
-                      <Zap className="h-2.5 w-2.5 text-blue-600 fill-blue-500" />
+                      <Zap className="h-2.5 w-2.5 shrink-0 text-blue-600 fill-blue-500" />
                       <span>BASIC</span>
                     </button>
                   ) : onOpenSubscription ? (
@@ -246,9 +246,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         onOpenSubscription();
                       }}
                       title="Upgrade to Recall Plans"
-                      className="inline-flex items-center gap-1 rounded-full bg-blue-50/90 hover:bg-blue-100/90 px-2.5 py-0.5 border border-blue-200/70 text-[10px] font-bold text-[#3478F6] transition-all cursor-pointer active:scale-95 shadow-2xs backdrop-blur-md"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-blue-50/90 hover:bg-blue-100/90 px-2 py-0.5 border border-blue-200/70 text-[9.5px] font-bold text-[#3478F6] transition-all cursor-pointer active:scale-95 shadow-2xs backdrop-blur-md"
                     >
-                      <Crown className="h-2.5 w-2.5 text-[#3478F6] stroke-[2.4]" />
+                      <Crown className="h-2.5 w-2.5 shrink-0 text-[#3478F6] stroke-[2.4]" />
                       <span>Upgrade</span>
                     </button>
                   ) : null}
@@ -256,16 +256,23 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               </div>
 
               {/* Right actions: Integrated Search Toggle, Synced Status & Refresh */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {isProcessing ? (
-                  <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
-                    <Loader2 className="h-3 w-3 animate-spin text-amber-600" />
-                    <span>Indexing {processingCount}</span>
+                  <div
+                    title={`Indexing ${processingCount} screenshot${processingCount === 1 ? '' : 's'}`}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/12 border border-amber-500/25 px-2 py-1 text-[10.5px] font-bold text-amber-700 leading-none"
+                  >
+                    <Loader2 className="h-3 w-3 shrink-0 animate-spin text-amber-600" />
+                    <span className="tabular-nums">
+                      <span className="hidden min-[410px]:inline">Indexing </span>
+                      {processingCount}
+                      <span className="hidden min-[375px]:inline min-[410px]:hidden"> left</span>
+                    </span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-[#4A5D78]/80 font-medium select-none">
+                  <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[11px] text-[#4A5D78]/80 font-medium select-none">
                     <span
-                      className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-300 ${
                         isSpinning ? 'bg-[#3478F6] scale-110 shadow-[0_0_6px_rgba(52,120,246,0.6)]' : 'bg-emerald-500/80'
                       }`}
                     />
