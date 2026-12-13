@@ -35,6 +35,8 @@ interface SearchViewProps {
   searchError?: string | null;
   onRetrySearch?: () => void;
   onSelectScreenshot: (id: string, searchResult?: SearchResultItem) => void;
+  isPaid?: boolean;
+  onOpenSubscription?: () => void;
 }
 
 const CATEGORIES = [
@@ -44,6 +46,18 @@ const CATEGORIES = [
 ];
 
 const SUGGESTED_QUERIES = [
+  {
+    title: 'Compare Products',
+    description: 'Cross-vault AI price & spec synthesis',
+    query: 'compare the products and prices I saved',
+    icon: ShoppingBag,
+  },
+  {
+    title: 'Receipts & UPI',
+    description: 'Summarize orders & payment slips',
+    query: 'total recent UPI bills and orders',
+    icon: FileText,
+  },
   {
     title: 'Chat Sequence',
     description: 'Find replies in conversation flow',
@@ -55,18 +69,6 @@ const SUGGESTED_QUERIES = [
     description: 'Find matches with high kill count',
     query: 'BGMI match with kills > 15',
     icon: Trophy,
-  },
-  {
-    title: 'Visual Subject',
-    description: 'People, clothing, colors & scenes',
-    query: 'boy in black shirt',
-    icon: ShoppingBag,
-  },
-  {
-    title: 'Document & OCR',
-    description: 'Event dates, addresses, text',
-    query: 'Coimbatore fest address',
-    icon: FileText,
   },
 ];
 
@@ -82,6 +84,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
   searchError,
   onRetrySearch,
   onSelectScreenshot,
+  isPaid = false,
+  onOpenSubscription,
 }) => {
   const [isAskingAi, setIsAskingAi] = React.useState(false);
   const [vaultAnswer, setVaultAnswer] = React.useState<VaultAnswer | null>(null);
@@ -150,6 +154,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const runAskWithText = async (questionText: string) => {
     const trimmed = questionText.trim();
     if (!trimmed) return;
+    if (!isPaid) {
+      onOpenSubscription?.();
+      return;
+    }
     setIsAskingAi(true);
     setAskError(null);
     try {
@@ -157,6 +165,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
       setVaultAnswer(res.ai_answer);
       setAskResponse(res);
     } catch (err: any) {
+      if (err?.code === 'UPGRADE_REQUIRED') {
+        onOpenSubscription?.();
+        return;
+      }
       setAskError(err.message || 'Could not synthesize an AI answer right now.');
     } finally {
       setIsAskingAi(false);
@@ -287,11 +299,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
               type="button"
               onClick={handleAskAi}
               disabled={isAskingAi || isSearching}
-              title="Ask Recall AI across your gallery"
+              title={isPaid ? 'Ask Recall AI across your whole vault' : 'Paid Feature: Upgrade to Ask Whole Vault'}
               className="h-9 shrink-0 mr-1.5 rounded-full px-3 text-[11.5px] font-bold relative z-10 liquid-glass-pill text-[#172B4D] active:scale-95 transition-all cursor-pointer flex items-center gap-1"
             >
               <Brain className="h-3.5 w-3.5 text-[#3478F6] stroke-[2.2]" />
               <span>Ask AI</span>
+              {!isPaid && (
+                <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[7.5px] font-black uppercase text-white leading-none">
+                  PAID
+                </span>
+              )}
             </button>
           )}
 
@@ -449,6 +466,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
               >
                 <Brain className="h-3 w-3 stroke-[2.2]" />
                 <span>{isAskingAi ? 'Thinking...' : 'Synthesize'}</span>
+                {!isPaid && (
+                  <span className="ml-0.5 rounded-full bg-amber-500 px-1 py-0.2 text-[7px] font-black text-white uppercase">
+                    PAID
+                  </span>
+                )}
               </button>
             )}
           </div>

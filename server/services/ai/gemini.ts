@@ -766,24 +766,24 @@ export async function synthesizeVaultAnswer(
   }
 
   const evidenceBlock = topMatches
-    .slice(0, 6)
+    .slice(0, 10)
     .map((m, idx) => {
       const parts = [`[Item ${idx + 1} | ID: ${m.id} | File: ${m.filename} | Category: ${m.category}]`];
-      if (m.visual_description) parts.push(`Visual: ${m.visual_description.substring(0, 350)}`);
+      if (m.visual_description) parts.push(`Visual: ${m.visual_description.substring(0, 380)}`);
       if (m.tags && m.tags.length > 0) parts.push(`Tags: ${m.tags.slice(0, 20).join(', ')}`);
-      if (m.ocr_text) parts.push(`Text: ${m.ocr_text.substring(0, 350).replace(/\n+/g, ' ')}`);
+      if (m.ocr_text) parts.push(`Text: ${m.ocr_text.substring(0, 420).replace(/\n+/g, ' ')}`);
       if (m.matched_game) parts.push(`Game Stat: ${m.matched_game.game_name}, ${m.matched_game.kills} kills, Rank ${m.matched_game.rank}`);
       return parts.join('\n');
     })
     .join('\n\n');
 
-  const synthesisPrompt = `You are Recall AI, the user's private visual & screenshot memory assistant.
-Answer the user's question directly and concisely (2-3 crisp sentences max) using ONLY the matched gallery evidence below.
-Be specific: mention names, clothing/colors, exact numbers, replies, or filenames when relevant. Do not invent facts.
+  const synthesisPrompt = `You are Recall AI, the user's private whole-vault visual memory assistant.
+Synthesize a clear, direct, and genuinely helpful answer (3-5 crisp sentences or concise comparisons max) across ALL relevant matched screenshots below.
+When the user asks to compare items, total receipts, combine steps, or build an itinerary/checklist, compare or combine across multiple screenshots explicitly using exact names, prices, dates, codes, or facts found in the evidence. Never invent facts.
 
 Return a VALID JSON object:
 {
-  "answer": "Concise, helpful direct answer synthesizing what is found across the images.",
+  "answer": "Concise, helpful cross-screenshot synthesis answering the question.",
   "cited_ids": ["exact_item_ids_that_directly_support_the_answer"]
 }
 
@@ -804,7 +804,7 @@ ${evidenceBlock}`;
             model: 'openai/gpt-oss-120b',
             messages: [{ role: 'user', content: synthesisPrompt }],
             response_format: { type: 'json_object' },
-            max_tokens: 400,
+            max_tokens: 550,
             temperature: 0.15,
           }),
         });
@@ -836,7 +836,7 @@ ${evidenceBlock}`;
             model: 'openai/gpt-4o-mini',
             messages: [{ role: 'user', content: synthesisPrompt }],
             response_format: { type: 'json_object' },
-            max_tokens: 400,
+            max_tokens: 550,
             temperature: 0.15,
           }),
         });

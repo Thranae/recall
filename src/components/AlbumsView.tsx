@@ -27,6 +27,7 @@ import { AlbumStoryModal } from './AlbumStoryModal';
 import { CreateAlbumModal } from './CreateAlbumModal';
 import { ThreadStitcherModal } from './ThreadStitcherModal';
 import { AlbumPinModal } from './AlbumPinModal';
+import { getDecoyPinHash } from '../utils/biometricVault';
 
 interface AlbumsViewProps {
   screenshots: Screenshot[];
@@ -35,6 +36,7 @@ interface AlbumsViewProps {
   onModalStateChange?: (isOpen: boolean) => void;
   isIndexing?: boolean;
   isPro?: boolean;
+  userId?: string;
   onOpenSubscription?: () => void;
 }
 
@@ -47,6 +49,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
   onModalStateChange,
   isIndexing = false,
   isPro = false,
+  userId = 'default',
   onOpenSubscription,
 }) => {
   // Check if any uploaded screenshots are still pending indexing / AI clustering
@@ -123,6 +126,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
 
   // Pro PIN Unlock & Secret Vault Session State
   const [unlockedAlbumIds, setUnlockedAlbumIds] = useState<Set<string>>(new Set());
+  const [decoyAlbumIds, setDecoyAlbumIds] = useState<Set<string>>(new Set());
   const [pinModalConfig, setPinModalConfig] = useState<{
     isOpen: boolean;
     mode: 'unlock' | 'set' | 'remove';
@@ -161,7 +165,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     handlePlayAlbumStory(album);
   };
 
-  const handlePinModalSuccess = (newHash?: string) => {
+  const handlePinModalSuccess = (newHash?: string, outcome?: 'primary' | 'decoy' | 'biometric') => {
     const target = pinModalConfig.album;
     if (!target) {
       setPinModalConfig({ isOpen: false, mode: 'unlock', album: null });
@@ -169,6 +173,15 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     }
 
     if (pinModalConfig.mode === 'unlock') {
+      if (outcome === 'decoy') {
+        setDecoyAlbumIds((prev) => new Set(prev).add(target.id));
+      } else {
+        setDecoyAlbumIds((prev) => {
+          const next = new Set(prev);
+          next.delete(target.id);
+          return next;
+        });
+      }
       setUnlockedAlbumIds((prev) => new Set(prev).add(target.id));
       setPinModalConfig({ isOpen: false, mode: 'unlock', album: null });
       pinModalConfig.pendingAction?.();
@@ -197,8 +210,27 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     }
   };
 
+  // Auto re-lock secret albums when app switches to background
+  useEffect(() => {
+    const handleVis = () => {
+      if (document.hidden && unlockedAlbumIds.size > 0) {
+        const snapshot = new Set(unlockedAlbumIds);
+        setUnlockedAlbumIds(new Set());
+        setDecoyAlbumIds(new Set());
+        setSelectedAlbumId((prev) => (prev && snapshot.has(prev) ? null : prev));
+      }
+    };
+    document.addEventListener('visibilitychange', handleVis);
+    return () => document.removeEventListener('visibilitychange', handleVis);
+  }, [unlockedAlbumIds]);
+
   const handleRelockCurrentAlbum = (albumId: string) => {
     setUnlockedAlbumIds((prev) => {
+      const next = new Set(prev);
+      next.delete(albumId);
+      return next;
+    });
+    setDecoyAlbumIds((prev) => {
       const next = new Set(prev);
       next.delete(albumId);
       return next;
@@ -621,12 +653,13 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     return allAlbums.find((a) => a.id === selectedAlbumId) || null;
   }, [selectedAlbumId, allAlbums]);
 
-  // Screenshots in the currently opened album
+  // Screenshots in the currently opened album (returns empty in Decoy Safe Mode)
   const currentAlbumScreenshots = useMemo(() => {
     if (!currentAlbum) return [];
+    if (decoyAlbumIds.has(currentAlbum.id)) return [];
     const idSet = new Set(currentAlbum.screenshotIds);
     return screenshots.filter((s) => idSet.has(s.id));
-  }, [currentAlbum, screenshots]);
+  }, [currentAlbum, screenshots, decoyAlbumIds]);
 
   // Highlights Reel Screenshots (Top 8 most recent screenshots)
   const highlightsScreenshots = useMemo(() => {
@@ -1531,7 +1564,9 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
           isOpen={pinModalConfig.isOpen}
           mode={pinModalConfig.mode}
           albumTitle={pinModalConfig.album.title}
+          userId={userId}
           expectedPinHash={pinModalConfig.album.pinHash}
+          expectedDecoyHash={getDecoyPinHash(userId)}
           onSuccess={handlePinModalSuccess}
           onClose={() => setPinModalConfig((prev) => ({ ...prev, isOpen: false }))}
         />

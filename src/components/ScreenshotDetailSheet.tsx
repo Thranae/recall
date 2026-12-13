@@ -86,6 +86,7 @@ interface ScreenshotDetailSheetProps {
   onUpdated: () => void;
   onSelectTag?: (tag: string) => void;
   onSelectRelated?: (id: string) => void;
+  isPaid?: boolean;
   isPro?: boolean;
   onOpenSubscription?: () => void;
 }
@@ -125,9 +126,11 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
   onUpdated,
   onSelectTag,
   onSelectRelated,
+  isPaid = false,
   isPro = false,
   onOpenSubscription,
 }) => {
+  const hasPaidAccess = isPaid || isPro;
   const [data, setData] = useState<ScreenshotDetailData | null>(null);
   const [loading, setLoading] = useState(false);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
@@ -179,6 +182,8 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
   const [newName, setNewName] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
   const [isSafeSharing, setIsSafeSharing] = useState(false);
+  const [safeLinkCreating, setSafeLinkCreating] = useState(false);
+  const [createdSafeLink, setCreatedSafeLink] = useState<{ url: string; label: string } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Thread Membership State
@@ -416,6 +421,7 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
     setAutoRedactBoxes([]);
     setManualRedactBoxes([]);
     setRedactError(null);
+    setCreatedSafeLink(null);
     setDragRect(null);
     setAutoInkMasks([]);
     setManualInkMasks([]);
@@ -911,6 +917,10 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
   };
 
   const handleInstantSafeShare = async () => {
+    if (!hasPaidAccess) {
+      onOpenSubscription?.();
+      return;
+    }
     if (isSafeSharing) return;
     setIsSafeSharing(true);
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -970,6 +980,74 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
       console.error('Instant safe share error:', err);
     } finally {
       setIsSafeSharing(false);
+    }
+  };
+
+  const handleCreateExpiringSafeLink = async (hours: number, maxViews: number | null) => {
+    if (!hasPaidAccess) {
+      onOpenSubscription?.();
+      return;
+    }
+    if (!screenshotId || safeLinkCreating) return;
+    setSafeLinkCreating(true);
+    setCreatedSafeLink(null);
+    try {
+      let targetResult = redactedResult;
+      if (!targetResult) {
+        const hintSource = [
+          data?.screenshot.ocr_text,
+          ...(data?.messages || []).map((m) => `${m.sender_label || ''} ${m.message_text || ''}`),
+        ]
+          .filter(Boolean)
+          .join('\n');
+        const extraHintTokens = extractSensitiveHintsFromText(hintSource);
+        const result = await generateRedactedImage(api.getImageUrl(screenshotId), {
+          autoSensitiveText: true,
+          blurTopBar: true,
+          blurBottomBar: true,
+          extraHintTokens,
+        });
+        setRedactedResult(result);
+        targetResult = result;
+      }
+
+      if (targetResult) {
+        const created = await api.createSafeShareLink({
+          screenshot_id: screenshotId,
+          title: data?.screenshot.original_filename || 'Sanitized Memory',
+          image_data: targetResult.dataUrl,
+          expires_in_hours: hours,
+          max_views: maxViews,
+          redacted_count: targetResult.redactedCount,
+        });
+        const origin =
+          typeof window !== 'undefined' && window.location.origin.startsWith('http')
+            ? window.location.origin
+            : 'https://recall-pro.vercel.app';
+        const fullUrl = `${origin}${created.share_path}`;
+        const label = maxViews === 1 ? 'Burn after 1 view link copied!' : `${hours}h self-destruct link copied!`;
+        try {
+          await navigator.clipboard?.writeText(fullUrl);
+        } catch {}
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          try {
+            await navigator.share({
+              title: 'Recall Safe Drop',
+              text: maxViews === 1 ? 'View once before it self-destructs:' : `Expires in ${hours}h:`,
+              url: fullUrl,
+            });
+          } catch {}
+        }
+        setCreatedSafeLink({ url: fullUrl, label });
+      }
+    } catch (err: any) {
+      if (err?.code === 'UPGRADE_REQUIRED') {
+        onOpenSubscription?.();
+      } else {
+        setRedactError(err?.message || 'Failed to create Safe Share link');
+      }
+    } finally {
+      setSafeLinkCreating(false);
     }
   };
 
@@ -1905,6 +1983,51 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Self-Destruct Expiring Safe Link Strip (Paid) */}
+                <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-200/50 flex-wrap">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                    {safeLinkCreating ? 'Encrypting link…' : 'Self-Destruct Link:'}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={safeLinkCreating}
+                      onClick={() => handleCreateExpiringSafeLink(1, null)}
+                      className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-[#172B4D] active:scale-95 cursor-pointer"
+                    >
+                      1h Link
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safeLinkCreating}
+                      onClick={() => handleCreateExpiringSafeLink(24, null)}
+                      className="rounded-full bg-white border border-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-[#172B4D] active:scale-95 cursor-pointer"
+                    >
+                      24h Link
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safeLinkCreating}
+                      onClick={() => handleCreateExpiringSafeLink(24, 1)}
+                      className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 active:scale-95 cursor-pointer"
+                    >
+                      1-View Burn
+                    </button>
+                  </div>
+                </div>
+                {createdSafeLink && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 text-[10.5px] text-emerald-800 flex items-center justify-between gap-2">
+                    <span className="font-bold truncate">{createdSafeLink.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(createdSafeLink.url)}
+                      className="shrink-0 font-bold underline text-[#3478F6] cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                )}
 
                 {/* AI Prompt Targeted Redaction */}
                 <form

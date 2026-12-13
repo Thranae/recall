@@ -252,6 +252,22 @@ const SCHEMA_DDL = `
   CREATE INDEX IF NOT EXISTS idx_game_user ON game_results(user_id);
   CREATE INDEX IF NOT EXISTS idx_game_kills ON game_results(kills);
 
+  CREATE TABLE IF NOT EXISTS safe_shares (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    screenshot_id TEXT NOT NULL,
+    title TEXT,
+    image_data TEXT NOT NULL,
+    mime_type TEXT NOT NULL DEFAULT 'image/png',
+    expires_at TEXT NOT NULL,
+    max_views INTEGER,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    redacted_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_safe_shares_user ON safe_shares(user_id);
+
   CREATE VIRTUAL TABLE IF NOT EXISTS screenshots_fts USING fts5(
     screenshot_id UNINDEXED,
     user_id UNINDEXED,
@@ -314,6 +330,20 @@ export async function initDatabase(): Promise<void> {
       payment_method TEXT NOT NULL,
       invoice_date TEXT NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS safe_shares (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      screenshot_id TEXT NOT NULL,
+      title TEXT,
+      image_data TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'image/png',
+      expires_at TEXT NOT NULL,
+      max_views INTEGER,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      redacted_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_safe_shares_user ON safe_shares(user_id)`,
   ];
 
   for (const alterSql of subCols) {

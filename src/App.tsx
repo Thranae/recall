@@ -14,16 +14,34 @@ import { SplashScreen } from './components/SplashScreen';
 import { SignOutTransition } from './components/SignOutTransition';
 import { api } from './services/api';
 import { backHandler, useBackButton } from './utils/backHandler';
+import { getPrivacyCurtainEnabled } from './utils/biometricVault';
+import { SafeShareViewer } from './components/SafeShareViewer';
 import type { User, Screenshot, SearchResponse, SearchResultItem } from './types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Shield } from 'lucide-react';
 
 export const App: React.FC = () => {
+  // Handle public Self-Destruct Safe Share links (/share/:token) cleanly without requiring login
+  const publicShareToken =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/share/')
+      ? window.location.pathname.replace(/^\/share\//, '').split('/')[0]
+      : null;
+
+  if (publicShareToken) {
+    return <SafeShareViewer token={publicShareToken} />;
+  }
+
+  return <RecallMainApp />;
+};
+
+const RecallMainApp: React.FC = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [splashVariant, setSplashVariant] = useState<'launch' | 'login'>('launch');
   const [splashRunId, setSplashRunId] = useState(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [sharedIntakeFiles, setSharedIntakeFiles] = useState<File[]>([]);
+  const [isPrivacyCurtainActive, setIsPrivacyCurtainActive] = useState(false);
 
   // Active Mobile Tab
   const [currentTab, setCurrentTab] = useState<TabType>('library');
@@ -337,9 +355,78 @@ export const App: React.FC = () => {
   const processingCount = screenshots.filter(
     (s) => s.processing_status === 'queued' || s.processing_status === 'processing'
   ).length;
+  const isPaid = user?.subscription_tier === 'basic' || user?.subscription_tier === 'pro';
+
+  // Paid App-Switch Privacy Curtain & Android Share-Sheet Intake
+  useEffect(() => {
+    const updateCurtain = () => {
+      const enabled = getPrivacyCurtainEnabled();
+      setIsPrivacyCurtainActive(Boolean(user && isPaid && enabled && document.hidden));
+    };
+    const handleBlur = () => {
+      if (user && isPaid && getPrivacyCurtainEnabled()) setIsPrivacyCurtainActive(true);
+    };
+    const handleFocus = () => {
+      setIsPrivacyCurtainActive(false);
+    };
+    document.addEventListener('visibilitychange', updateCurtain);
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', updateCurtain);
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [user, isPaid]);
+
+  useEffect(() => {
+    const convertSharedPayload = async (items: Array<{ name: string; mimeType: string; dataUrl: string }>) => {
+      if (!Array.isArray(items) || items.length === 0 || !user) return;
+      if (!isPaid) {
+        setIsSubscriptionOpen(true);
+        return;
+      }
+      const files: File[] = [];
+      for (const item of items) {
+        try {
+          const resp = await fetch(item.dataUrl);
+          const blob = await resp.blob();
+          files.push(new File([blob], item.name || 'shared-screenshot.png', { type: item.mimeType || 'image/png' }));
+        } catch {}
+      }
+      if (files.length > 0) {
+        setSharedIntakeFiles(files);
+        setIsUploadOpen(true);
+      }
+    };
+
+    const onShared = (ev: Event) => {
+      const custom = ev as CustomEvent<Array<{ name: string; mimeType: string; dataUrl: string }>>;
+      if (custom?.detail) {
+        void convertSharedPayload(custom.detail);
+      }
+    };
+
+    window.addEventListener('recall:shared-images', onShared);
+    const pending = (window as any).__RECALL_PENDING_SHARES__;
+    if (Array.isArray(pending) && pending.length > 0 && user) {
+      (window as any).__RECALL_PENDING_SHARES__ = null;
+      void convertSharedPayload(pending);
+    }
+    return () => window.removeEventListener('recall:shared-images', onShared);
+  }, [user, isPaid]);
 
   return (
     <>
+      {isPrivacyCurtainActive && (
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#F3F7FC]/95 backdrop-blur-2xl select-none">
+          <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#3478F6]/12 text-[#3478F6] mb-3">
+            <Shield className="h-8 w-8 stroke-[2.2]" />
+          </div>
+          <p className="text-sm font-extrabold text-[#172B4D]">Recall Vault Shielded</p>
+          <p className="text-xs text-slate-500 mt-1">Return to app to reveal content</p>
+        </div>
+      )}
       {showSplash && (
         <SplashScreen
           key={`${splashVariant}-${splashRunId}`}
@@ -418,6 +505,7 @@ export const App: React.FC = () => {
             onSelectionModeChange={setIsSelectionMode}
             onActiveUndoChange={setHasActiveUndo}
             onModalStateChange={setIsLibraryModalOpen}
+            isPaid={isPaid}
             isPro={user?.subscription_tier === 'pro'}
             onOpenSubscription={() => setIsSubscriptionOpen(true)}
             onQuickSearch={(q) => {
@@ -441,6 +529,8 @@ export const App: React.FC = () => {
             searchError={searchError}
             onRetrySearch={() => handleSearch()}
             onSelectScreenshot={(id, res) => handleOpenDetail(id, res)}
+            isPaid={isPaid}
+            onOpenSubscription={() => setIsSubscriptionOpen(true)}
           />
         )}
 
@@ -452,6 +542,7 @@ export const App: React.FC = () => {
             onModalStateChange={setIsAlbumsModalOpen}
             isIndexing={processingCount > 0}
             isPro={user?.subscription_tier === 'pro'}
+            userId={user.id}
             onOpenSubscription={() => setIsSubscriptionOpen(true)}
           />
         )}
@@ -502,6 +593,8 @@ export const App: React.FC = () => {
         user={user}
         currentScreenshotCount={screenshots.length}
         onOpenSubscription={() => setIsSubscriptionOpen(true)}
+        initialFiles={sharedIntakeFiles}
+        onClearInitialFiles={() => setSharedIntakeFiles([])}
         onUploadSuccess={() => {
           fetchScreenshots();
         }}
@@ -523,6 +616,7 @@ export const App: React.FC = () => {
         screenshotId={selectedScreenshotId}
         initialScreenshot={screenshots.find((s) => s.id === selectedScreenshotId)}
         searchResult={selectedSearchResult}
+        isPaid={isPaid}
         isPro={user?.subscription_tier === 'pro'}
         onOpenSubscription={() => setIsSubscriptionOpen(true)}
         onClose={() => {

@@ -36,22 +36,23 @@ const BASIC_DAILY_AI_LIMIT = 25;
 
 const PRO_PERKS = [
   'Unlimited screenshot vault storage',
-  'Unlimited Apple-style Visual Look-Up interactive pins',
-  'Unlimited multi-turn Gemini AI screenshot chat',
-  'Multi-screenshot conversation thread stitcher',
-  'One-tap AI clutter sweeper & duplicate cleanup',
-  'Proactive Vault Digest (Coupons, events, bills)',
-  'Turbo edge cloud OCR & neural semantic indexing',
-  'Private biometric & PIN-locked secret albums',
-  'Full high-res text, Markdown & PDF export',
+  'Ask Your Whole Vault multi-screenshot AI synthesis',
+  'Spend & Receipt Radar with duplicate & CSV export',
+  'Time-Aware Expiry & Vault Digest reminders',
+  'Safe Share with PII blur & self-destructing links',
+  'Decoy PIN, hardware biometrics & app-switch curtain',
+  'Android Share-Sheet instant screenshot capture',
+  'Multi-screenshot conversation thread stitcher & declutter broom',
 ];
 
 const BASIC_PERKS = [
   'Up to 500 screenshots cloud vault storage (10x free tier)',
-  'Full-text high-speed cloud OCR search',
+  'Ask Your Whole Vault multi-screenshot AI synthesis',
+  'Spend & Receipt Radar with CSV expense export',
+  'Time-Aware Expiry & Vault Digest alerts',
+  'Safe Share PII blur & expiring self-destruct links',
+  'Decoy PIN, biometrics, privacy curtain & Android Share-Sheet',
   '25 AI Visual Look-Up queries & chat per day',
-  'Auto-category detection (Chats, Code, Notes, Products)',
-  'Smart custom albums & high-res image downloads',
 ];
 
 const FREE_PERKS = [

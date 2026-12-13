@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import crypto from 'crypto';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -10,6 +11,8 @@ import { generateTextEmbedding, computeCosineSimilarity } from '../services/ai/e
 import { ensureWebCompatibleImage, isHeicFormat, detectImageMimeType } from '../utils/imageConverter';
 import { detectDuplicateGroups, cleanSubstantiveOcr, computeTokenJaccard, computeBigramDice } from '../services/duplicateDetector';
 import { detectThreadGroups, extractVaultDigest, detectClutterCandidates } from '../services/vaultIntelligence';
+import { buildSpendRadar } from '../services/spendRadarService';
+import { getUserPlanAccess, requirePaidAccess } from '../utils/planAccess';
 import { classifyImagePrecisely } from '../services/ai/classifier';
 
 const router = Router();
@@ -468,11 +471,13 @@ router.get('/threads', authMiddleware, async (req: AuthRequest, res: Response): 
   }
 });
 
-// 2d. Get Proactive Vault Digest (Expiring coupons, upcoming events, pending bills)
+// 2d. Get Proactive Vault Digest (Expiring coupons, upcoming events, pending bills) — Paid Feature
 router.get('/digest', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
     const userEmail = req.user?.email || userId;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, 'Time-Aware Expiry & Vault Digest')) return;
 
     const screenshots = (await db.prepare(`
       SELECT 
@@ -488,6 +493,200 @@ router.get('/digest', authMiddleware, async (req: AuthRequest, res: Response): P
   } catch (err: any) {
     console.error('Fetch digest error:', err);
     res.status(500).json({ error: 'Failed to extract vault digest' });
+  }
+});
+
+// 2d-2. Spend & Receipt Radar — Paid Feature (Basic & Pro)
+router.get('/spend-radar', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const userEmail = req.user?.email || userId;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, 'Spend & Receipt Radar')) return;
+
+    const screenshots = (await db.prepare(`
+      SELECT
+        id, original_filename, file_size, uploaded_at, captured_at, category, processing_status, ocr_text, visual_description, created_at
+      FROM screenshots
+      WHERE (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
+        AND processing_status = 'ready'
+      ORDER BY created_at DESC
+    `).all(userId, userEmail)) as any[];
+
+    const radar = buildSpendRadar(screenshots);
+    res.json(radar);
+  } catch (err: any) {
+    console.error('Spend radar error:', err);
+    res.status(500).json({ error: 'Failed to analyze spend & receipts' });
+  }
+});
+
+// 2d-3. Self-Destructing Expiring Safe Share Links — Paid Feature (Basic & Pro)
+router.post('/safe-links', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, 'Self-Destructing Safe Share Links')) return;
+
+    const { screenshot_id, title, image_data, expires_in_hours = 24, max_views = null, redacted_count = 0 } = req.body || {};
+
+    if (!screenshot_id || typeof image_data !== 'string' || !image_data.startsWith('data:image/')) {
+      res.status(400).json({ error: 'Valid sanitized image data is required to create a Safe Share link.' });
+      return;
+    }
+
+    if (image_data.length > 14 * 1024 * 1024) {
+      res.status(413).json({ error: 'Sanitized image is too large for link sharing.' });
+      return;
+    }
+
+    const parsedMime = image_data.slice(5, image_data.indexOf(';')) || 'image/png';
+    const base64Payload = image_data.includes(',') ? image_data.split(',')[1] : image_data;
+    const clampedHours = Math.max(1, Math.min(168, Number(expires_in_hours) || 24));
+    const expiresAt = new Date(Date.now() + clampedHours * 60 * 60 * 1000).toISOString();
+    const parsedMaxViews = max_views === 1 || max_views === '1' ? 1 : max_views ? Math.max(1, Math.min(50, Number(max_views))) : null;
+    const token = `ss_${crypto.randomBytes(12).toString('hex')}`;
+    const createdAt = new Date().toISOString();
+
+    await db.prepare(`
+      INSERT INTO safe_shares (
+        id, user_id, screenshot_id, title, image_data, mime_type, expires_at, max_views, view_count, redacted_count, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(
+      token,
+      userId,
+      String(screenshot_id),
+      typeof title === 'string' ? title.slice(0, 120) : 'Sanitized Memory',
+      base64Payload,
+      parsedMime,
+      expiresAt,
+      parsedMaxViews,
+      Math.max(0, Number(redacted_count) || 0),
+      createdAt
+    );
+
+    res.status(201).json({
+      id: token,
+      share_path: `/share/${token}`,
+      expires_at: expiresAt,
+      max_views: parsedMaxViews,
+      redacted_count: Math.max(0, Number(redacted_count) || 0),
+      created_at: createdAt,
+    });
+  } catch (err: any) {
+    console.error('Create safe link error:', err);
+    res.status(500).json({ error: 'Failed to create Safe Share link' });
+  }
+});
+
+router.get('/safe-links', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, 'Safe Share Link Manager')) return;
+
+    const rows = (await db.prepare(`
+      SELECT id, screenshot_id, title, expires_at, max_views, view_count, redacted_count, created_at
+      FROM safe_shares
+      WHERE user_id = ?
+      ORDER BY created_at DESC
+      LIMIT 30
+    `).all(userId)) as any[];
+
+    const nowMs = Date.now();
+    const links = rows.map((r) => ({
+      ...r,
+      share_path: `/share/${r.id}`,
+      is_expired: new Date(r.expires_at).getTime() <= nowMs || (r.max_views !== null && r.view_count >= r.max_views),
+    }));
+
+    res.json({ links });
+  } catch (err: any) {
+    console.error('List safe links error:', err);
+    res.status(500).json({ error: 'Failed to list Safe Share links' });
+  }
+});
+
+router.delete('/safe-links/:token', authMiddleware, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, 'Safe Share Link Manager')) return;
+
+    await db.prepare('DELETE FROM safe_shares WHERE id = ? AND user_id = ?').run(req.params.token, userId);
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Delete safe link error:', err);
+    res.status(500).json({ error: 'Failed to revoke Safe Share link' });
+  }
+});
+
+// Public Self-Destruct Viewer Endpoint (atomic view increment + auto-purge on limit/expiry)
+router.get('/safe-links/public/:token', async (req, res: Response): Promise<void> => {
+  try {
+    const { token } = req.params;
+    if (!token || !/^ss_[a-f0-9]{16,40}$/i.test(token)) {
+      res.status(404).json({ error: 'Safe Share link not found or invalid.' });
+      return;
+    }
+
+    const row = (await db.prepare(`
+      SELECT id, title, image_data, mime_type, expires_at, max_views, view_count, redacted_count, created_at
+      FROM safe_shares
+      WHERE id = ?
+    `).get(token)) as any;
+
+    if (!row) {
+      res.status(404).json({ error: 'This Safe Share link does not exist or has already self-destructed.', status: 'burned' });
+      return;
+    }
+
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      await db.prepare('DELETE FROM safe_shares WHERE id = ?').run(token);
+      res.status(410).json({ error: 'This Safe Share link has expired and been permanently purged.', status: 'expired' });
+      return;
+    }
+
+    if (row.max_views !== null && row.view_count >= row.max_views) {
+      await db.prepare('DELETE FROM safe_shares WHERE id = ?').run(token);
+      res.status(410).json({ error: 'This one-time Safe Share link has already been viewed and burned.', status: 'burned' });
+      return;
+    }
+
+    // Atomic view count guard to avoid concurrent race reads past max_views
+    const updateRes = await db.prepare(`
+      UPDATE safe_shares
+      SET view_count = view_count + 1
+      WHERE id = ? AND (max_views IS NULL OR view_count < max_views)
+    `).run(token);
+
+    if (!updateRes || updateRes.changes === 0) {
+      res.status(410).json({ error: 'This Safe Share link is no longer available.', status: 'burned' });
+      return;
+    }
+
+    const newViewCount = Number(row.view_count || 0) + 1;
+    const isFinalView = row.max_views !== null && newViewCount >= row.max_views;
+    if (isFinalView) {
+      try {
+        await db.prepare('DELETE FROM safe_shares WHERE id = ?').run(token);
+      } catch {}
+    }
+
+    res.json({
+      id: row.id,
+      title: row.title || 'Sanitized Memory',
+      image_data: `data:${row.mime_type || 'image/png'};base64,${row.image_data}`,
+      expires_at: row.expires_at,
+      max_views: row.max_views,
+      view_count: newViewCount,
+      redacted_count: row.redacted_count || 0,
+      is_final_view: isFinalView,
+      created_at: row.created_at,
+    });
+  } catch (err: any) {
+    console.error('Public safe link fetch error:', err);
+    res.status(500).json({ error: 'Failed to load Safe Share link' });
   }
 });
 

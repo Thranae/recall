@@ -8,9 +8,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Message;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -29,6 +35,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private WebView popupWebView;
+    private String pendingSharedImagesJson;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -289,6 +296,76 @@ public class MainActivity extends BridgeActivity {
                 }
             });
         }
+
+        handleShareIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
+
+        ArrayList<Uri> uris = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri single = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (single != null) uris.add(single);
+        } else {
+            ArrayList<Uri> multi = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (multi != null) uris.addAll(multi);
+        }
+        if (uris.isEmpty()) return;
+
+        new Thread(() -> {
+            try {
+                JSONArray arr = new JSONArray();
+                int maxFiles = Math.min(uris.size(), 10);
+                for (int i = 0; i < maxFiles; i++) {
+                    Uri uri = uris.get(i);
+                    String mime = getContentResolver().getType(uri);
+                    if (mime == null || !mime.startsWith("image/")) mime = "image/jpeg";
+                    try (InputStream is = getContentResolver().openInputStream(uri)) {
+                        if (is == null) continue;
+                        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                        byte[] chunk = new byte[8192];
+                        int total = 0;
+                        int n;
+                        while ((n = is.read(chunk)) != -1) {
+                            total += n;
+                            if (total > 10 * 1024 * 1024) break;
+                            buffer.write(chunk, 0, n);
+                        }
+                        if (total > 10 * 1024 * 1024 || buffer.size() == 0) continue;
+                        String b64 = Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
+                        JSONObject obj = new JSONObject();
+                        obj.put("name", "shared-" + System.currentTimeMillis() + "-" + i + (mime.contains("png") ? ".png" : ".jpg"));
+                        obj.put("mimeType", mime);
+                        obj.put("dataUrl", "data:" + mime + ";base64," + b64);
+                        arr.put(obj);
+                    } catch (Exception ignored) {}
+                }
+                if (arr.length() == 0) return;
+                pendingSharedImagesJson = arr.toString();
+                dispatchSharedImagesToWebView(pendingSharedImagesJson);
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void dispatchSharedImagesToWebView(final String jsonPayload) {
+        if (jsonPayload == null) return;
+        runOnUiThread(() -> {
+            WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+            if (wv == null) return;
+            final String js = "try{window.__RECALL_PENDING_SHARES__=" + jsonPayload + ";window.dispatchEvent(new CustomEvent('recall:shared-images',{detail:" + jsonPayload + "}));}catch(e){}";
+            wv.postDelayed(() -> wv.evaluateJavascript(js, null), 350);
+            wv.postDelayed(() -> wv.evaluateJavascript(js, null), 1600);
+        });
     }
 
     private void closePopupWebView() {

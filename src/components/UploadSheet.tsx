@@ -12,6 +12,8 @@ interface UploadSheetProps {
   user?: User | null;
   currentScreenshotCount?: number;
   onOpenSubscription?: () => void;
+  initialFiles?: File[];
+  onClearInitialFiles?: () => void;
 }
 
 export const UploadSheet: React.FC<UploadSheetProps> = ({
@@ -21,6 +23,8 @@ export const UploadSheet: React.FC<UploadSheetProps> = ({
   user,
   currentScreenshotCount = 0,
   onOpenSubscription,
+  initialFiles,
+  onClearInitialFiles,
 }) => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -41,6 +45,13 @@ export const UploadSheet: React.FC<UploadSheetProps> = ({
     if (!isOpen) return;
     return lockBodyScroll();
   }, [isOpen]);
+
+  // Preload shared files received from Android Share Sheet or PWA Share Target
+  useEffect(() => {
+    if (!isOpen || !initialFiles || initialFiles.length === 0) return;
+    setSelectedFiles((prev) => [...prev, ...initialFiles].slice(0, 50));
+    onClearInitialFiles?.();
+  }, [isOpen, initialFiles, onClearInitialFiles]);
 
   if (!isOpen) return null;
 

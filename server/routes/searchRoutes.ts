@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { executeHybridSearch } from '../services/searchEngine';
 import { synthesizeVaultAnswer } from '../services/ai/gemini';
-import { authMiddleware as ensureAuth, AuthRequest as VaultAuthRequest } from '../middleware/auth';
+import { getUserPlanAccess, requirePaidAccess } from '../utils/planAccess';
 
 const router = Router();
 
@@ -59,11 +59,16 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response): Promise
   }
 });
 
-router.post('/ask', ensureAuth, async (req: VaultAuthRequest, res) => {
+router.post('/ask', authMiddleware, async (req: AuthRequest, res) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
       res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const planAccess = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, planAccess, 'Ask Your Whole Vault AI Synthesis')) {
       return;
     }
 
@@ -75,8 +80,8 @@ router.post('/ask', ensureAuth, async (req: VaultAuthRequest, res) => {
       return;
     }
 
-    const searchResponse = await executeHybridSearch(userId, query, { category });
-    const topItems = searchResponse.results.slice(0, 6).map((item: any) => {
+    const searchResponse = await executeHybridSearch(userId, query, { category }, req.user?.email);
+    const topItems = searchResponse.results.slice(0, 10).map((item: any) => {
       const sc = item.screenshot;
       let parsedTags: string[] = [];
       if (Array.isArray(sc.tags)) {

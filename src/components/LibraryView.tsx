@@ -18,16 +18,21 @@ import {
   Download,
   X,
   Crown,
+  Wallet,
+  BellRing,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { downloadImageFile } from '../utils/fileDownload';
 import { classifyScreenshotPrecisely } from '../utils/classifier';
 import { useBackButton } from '../utils/backHandler';
-import type { Screenshot, VaultInsightsSummary, ThreadGroup } from '../types';
+import type { Screenshot, VaultInsightsSummary, ThreadGroup, VaultDigestResponse } from '../types';
 import { ScreenshotCard } from './ScreenshotCard';
 import { ThreadStitcherModal } from './ThreadStitcherModal';
 import { VaultDigestModal } from './VaultDigestModal';
 import { ClutterSweeperModal } from './ClutterSweeperModal';
+import { SpendRadarModal } from './SpendRadarModal';
 
 interface LibraryViewProps {
   screenshots: Screenshot[];
@@ -42,6 +47,7 @@ interface LibraryViewProps {
   onSelectionModeChange?: (active: boolean) => void;
   onActiveUndoChange?: (hasActiveUndo: boolean) => void;
   onModalStateChange?: (isOpen: boolean) => void;
+  isPaid?: boolean;
   isPro?: boolean;
   onOpenSubscription?: () => void;
 }
@@ -67,20 +73,26 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onSelectionModeChange,
   onActiveUndoChange,
   onModalStateChange,
+  isPaid = false,
   isPro = false,
   onOpenSubscription,
 }) => {
+  const hasPaidAccess = isPaid || isPro;
   const [showInsights, setShowInsights] = useState(false);
   const [insights, setInsights] = useState<VaultInsightsSummary | null>(null);
   const [loadingInsights, setLoadingInsights] = useState(false);
   const [cleaningDuplicates, setCleaningDuplicates] = useState(false);
 
-  // Threads, Digest & Clutter Sweeper States
+  // Threads, Digest, Spend Radar & Clutter Sweeper States
   const [threads, setThreads] = useState<ThreadGroup[]>([]);
   const [selectedThread, setSelectedThread] = useState<ThreadGroup | null>(null);
   const [selectedThreadInitialIndex, setSelectedThreadInitialIndex] = useState(0);
   const [isVaultDigestOpen, setIsVaultDigestOpen] = useState(false);
+  const [isSpendRadarOpen, setIsSpendRadarOpen] = useState(false);
   const [isClutterSweeperOpen, setIsClutterSweeperOpen] = useState(false);
+  const [digestPreview, setDigestPreview] = useState<VaultDigestResponse | null>(null);
+  const [dismissedExpiryBanner, setDismissedExpiryBanner] = useState(false);
+  const [copiedBannerCode, setCopiedBannerCode] = useState<string | null>(null);
 
   const fetchThreads = useCallback(() => {
     api
@@ -92,6 +104,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   useEffect(() => {
     fetchThreads();
   }, [fetchThreads, screenshots]);
+
+  // Paid Feature: Proactive Time-Aware Expiry Radar preview strip
+  useEffect(() => {
+    if (!hasPaidAccess || screenshots.filter((s) => s.processing_status === 'ready').length === 0) {
+      setDigestPreview(null);
+      return;
+    }
+    api
+      .getVaultDigest()
+      .then((res) => setDigestPreview(res))
+      .catch(() => {});
+  }, [hasPaidAccess, screenshots]);
 
   const threadByScreenshotId = useMemo(() => {
     const map = new Map<string, ThreadGroup>();
@@ -162,7 +186,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   }, [pendingDelete, onActiveUndoChange]);
 
   // Notify parent of modal open state so top and bottom navbars hide cleanly
-  const isAnyModalOpen = Boolean(selectedThread) || isVaultDigestOpen || isClutterSweeperOpen;
+  const isAnyModalOpen =
+    Boolean(selectedThread) || isVaultDigestOpen || isSpendRadarOpen || isClutterSweeperOpen;
   useEffect(() => {
     onModalStateChange?.(isAnyModalOpen);
   }, [isAnyModalOpen, onModalStateChange]);
@@ -406,6 +431,16 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   );
 
   useBackButton(
+    'lib-spend-radar',
+    70,
+    () => {
+      setIsSpendRadarOpen(false);
+      return true;
+    },
+    isSpendRadarOpen
+  );
+
+  useBackButton(
     'lib-clutter-sweeper',
     70,
     () => {
@@ -542,35 +577,59 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         )}
       </div>
 
-      {/* 3. Balanced Full-Width Plump Action Strip (No Empty Left Gap, No Clipping) */}
+      {/* 3. Balanced Plump Action Strip (No Clipping, Paid Access Gated) */}
       {!isSelectionMode && screenshots.length > 0 && (
-        <div className="grid grid-cols-4 gap-1.5 px-0.5">
-          {/* Digest Chip */}
-          <div className="relative w-full">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-1 px-0.5">
+          {/* Digest / Expiry Radar Chip (Paid) */}
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
-                if (!isPro) {
+                if (!hasPaidAccess) {
                   onOpenSubscription?.();
                   return;
                 }
                 setIsVaultDigestOpen(true);
               }}
-              className="plump-glass-pill !overflow-visible w-full h-8.5 flex items-center justify-center gap-1 rounded-full px-1 text-[10.5px] xs:text-[11px] sm:text-[11.5px] font-bold text-amber-700 active:scale-95 cursor-pointer shadow-xs transition-transform"
-              title="View Proactive Vault Digest (Coupons, Events, Bills)"
+              className="plump-glass-pill !overflow-visible h-8.5 flex items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-amber-700 active:scale-95 cursor-pointer shadow-xs transition-transform"
+              title="Time-Aware Expiry & Vault Digest (Coupons, Events, Bills)"
             >
               <Layers className="h-3.5 w-3.5 text-amber-500 stroke-[2.2] shrink-0" />
               <span className="font-bold tracking-tight whitespace-nowrap">Digest</span>
             </button>
-            {!isPro && (
-              <span className="absolute -top-1.5 -right-0.5 z-20 pointer-events-none px-1.5 py-0.2 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-[8px] font-black uppercase text-white shadow-xs border border-white tracking-wider leading-none">
-                PRO
+            {!hasPaidAccess && (
+              <span className="absolute -top-1.5 -right-0.5 z-20 pointer-events-none px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-[7.5px] font-black uppercase text-white shadow-xs border border-white tracking-wider leading-none">
+                PAID
               </span>
             )}
           </div>
 
-          {/* Clean Chip */}
-          <div className="relative w-full">
+          {/* Spend & Receipt Radar Chip (Paid) */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!hasPaidAccess) {
+                  onOpenSubscription?.();
+                  return;
+                }
+                setIsSpendRadarOpen(true);
+              }}
+              className="plump-glass-pill !overflow-visible h-8.5 flex items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-emerald-700 active:scale-95 cursor-pointer shadow-xs transition-transform"
+              title="Spend & Receipt Radar Ledger + CSV Export"
+            >
+              <Wallet className="h-3.5 w-3.5 text-emerald-600 stroke-[2.2] shrink-0" />
+              <span className="font-bold tracking-tight whitespace-nowrap">Spend</span>
+            </button>
+            {!hasPaidAccess && (
+              <span className="absolute -top-1.5 -right-0.5 z-20 pointer-events-none px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-[7.5px] font-black uppercase text-white shadow-xs border border-white tracking-wider leading-none">
+                PAID
+              </span>
+            )}
+          </div>
+
+          {/* Clean Chip (Pro) */}
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -580,14 +639,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 }
                 setIsClutterSweeperOpen(true);
               }}
-              className="plump-glass-pill !overflow-visible w-full h-8.5 flex items-center justify-center gap-1 rounded-full px-1 text-[10.5px] xs:text-[11px] sm:text-[11.5px] font-bold text-rose-700 active:scale-95 cursor-pointer shadow-xs transition-transform"
+              className="plump-glass-pill !overflow-visible h-8.5 flex items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-rose-700 active:scale-95 cursor-pointer shadow-xs transition-transform"
               title="Smart Declutter Memory Broom"
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-500 stroke-[2.2] shrink-0" />
               <span className="font-bold tracking-tight whitespace-nowrap">Clean</span>
             </button>
             {!isPro && (
-              <span className="absolute -top-1.5 -right-0.5 z-20 pointer-events-none px-1.5 py-0.2 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 text-[8px] font-black uppercase text-white shadow-xs border border-white tracking-wider leading-none">
+              <span className="absolute -top-1.5 -right-0.5 z-20 pointer-events-none px-1.5 py-0.5 rounded-full bg-gradient-to-r from-rose-500 to-rose-600 text-[7.5px] font-black uppercase text-white shadow-xs border border-white tracking-wider leading-none">
                 PRO
               </span>
             )}
@@ -597,7 +656,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           <button
             type="button"
             onClick={handleToggleInsights}
-            className={`plump-glass-pill w-full h-8.5 flex items-center justify-center gap-1 rounded-full px-1 text-[10.5px] xs:text-[11px] sm:text-[11.5px] font-bold transition-transform active:scale-95 cursor-pointer shadow-xs ${
+            className={`plump-glass-pill shrink-0 h-8.5 flex items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition-transform active:scale-95 cursor-pointer shadow-xs ${
               showInsights
                 ? '!bg-[#3478F6] !text-white shadow-xs'
                 : 'text-indigo-700'
@@ -612,7 +671,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setIsSelectionMode(true)}
-            className="plump-glass-pill w-full h-8.5 flex items-center justify-center gap-1 rounded-full px-1 text-[10.5px] xs:text-[11px] sm:text-[11.5px] font-bold text-[#3478F6] active:scale-95 cursor-pointer shadow-xs transition-transform"
+            className="plump-glass-pill shrink-0 h-8.5 flex items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-bold text-[#3478F6] active:scale-95 cursor-pointer shadow-xs transition-transform"
             title="Select Multiple Screenshots"
           >
             <CheckSquare className="h-3.5 w-3.5 stroke-[2.4] text-[#3478F6] shrink-0" />
@@ -620,6 +679,68 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           </button>
         </div>
       )}
+
+      {/* Time-Aware Expiry & Proactive Strip (Paid Feature) */}
+      {hasPaidAccess &&
+        !dismissedExpiryBanner &&
+        !isSelectionMode &&
+        digestPreview &&
+        digestPreview.total_insights > 0 && (
+          <div className="liquid-glass-card rounded-[20px] p-3 flex items-center justify-between gap-2.5 border border-amber-200/70">
+            <button
+              type="button"
+              onClick={() => setIsVaultDigestOpen(true)}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600">
+                <BellRing className="h-4 w-4 stroke-[2.2]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11.5px] font-bold text-[#172B4D] truncate">
+                  {digestPreview.events.find((e) => e.isUpcoming)?.title ||
+                    (digestPreview.discounts[0]
+                      ? `${digestPreview.discounts[0].brand} code ${digestPreview.discounts[0].code}`
+                      : digestPreview.bills[0]
+                      ? `${digestPreview.bills[0].biller} • ${digestPreview.bills[0].amount}`
+                      : `${digestPreview.total_insights} active reminders`)}
+                </p>
+                <p className="text-[10px] text-amber-700 font-semibold truncate">
+                  {digestPreview.discounts.length} codes • {digestPreview.events.length} events • {digestPreview.bills.length} bills
+                </p>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {digestPreview.discounts[0]?.code && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = digestPreview.discounts[0].code;
+                    navigator.clipboard?.writeText(code);
+                    setCopiedBannerCode(code);
+                    setTimeout(() => setCopiedBannerCode(null), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full liquid-glass-pill px-2.5 py-1 text-[10px] font-bold text-[#3478F6] cursor-pointer active:scale-95"
+                >
+                  {copiedBannerCode === digestPreview.discounts[0].code ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  <span>{copiedBannerCode === digestPreview.discounts[0].code ? 'Copied' : 'Copy'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDismissedExpiryBanner(true)}
+                aria-label="Dismiss expiry reminder"
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Collapsible Vault Insights & Duplicate Radar Panel */}
       <AnimatePresence>
@@ -1158,6 +1279,16 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         onClose={() => setIsVaultDigestOpen(false)}
         onSelectScreenshot={(id) => {
           setIsVaultDigestOpen(false);
+          onSelectScreenshot(id);
+        }}
+      />
+
+      {/* Feature 3b: Spend & Receipt Radar Modal (Paid) */}
+      <SpendRadarModal
+        isOpen={isSpendRadarOpen}
+        onClose={() => setIsSpendRadarOpen(false)}
+        onSelectScreenshot={(id) => {
+          setIsSpendRadarOpen(false);
           onSelectScreenshot(id);
         }}
       />

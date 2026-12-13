@@ -1,4 +1,16 @@
-import type { User, Screenshot, ExtractedMessage, GameResult, SearchResponse, SubscriptionInfo, SubscriptionPlanDetail, SubscriptionPlan } from '../types';
+import type {
+  User,
+  Screenshot,
+  ExtractedMessage,
+  GameResult,
+  SearchResponse,
+  SubscriptionInfo,
+  SubscriptionPlanDetail,
+  SubscriptionPlan,
+  SpendRadarResponse,
+  SafeShareLinkItem,
+  PublicSafeSharePayload,
+} from '../types';
 import { Capacitor } from '@capacitor/core';
 
 export const PROD_BACKEND_URL = 'https://recall-pro.vercel.app/api';
@@ -693,5 +705,48 @@ export const api = {
     return request<{ message: string; seeded_screenshots: string[] }>('/test-data/seed', {
       method: 'POST',
     });
+  },
+
+  // Spend & Receipt Radar (Paid Feature)
+  async getSpendRadar(): Promise<SpendRadarResponse> {
+    return request<SpendRadarResponse>('/screenshots/spend-radar');
+  },
+
+  // Self-Destructing Expiring Safe Share Links (Paid Feature)
+  async createSafeShareLink(data: {
+    screenshot_id: string;
+    title?: string;
+    image_data: string;
+    expires_in_hours?: number;
+    max_views?: number | null;
+    redacted_count?: number;
+  }): Promise<SafeShareLinkItem> {
+    return request<SafeShareLinkItem>('/screenshots/safe-links', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async getSafeShareLinks(): Promise<{ links: SafeShareLinkItem[] }> {
+    return request<{ links: SafeShareLinkItem[] }>('/screenshots/safe-links');
+  },
+
+  async revokeSafeShareLink(token: string): Promise<{ success: boolean }> {
+    return request<{ success: boolean }>(`/screenshots/safe-links/${encodeURIComponent(token)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getPublicSafeShare(token: string): Promise<PublicSafeSharePayload> {
+    const apiBase = getApiBase();
+    const res = await fetch(`${apiBase}/screenshots/safe-links/public/${encodeURIComponent(token)}`);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err: any = new Error(body.error || 'Safe Share link unavailable');
+      err.status = res.status;
+      err.linkStatus = body.status || 'expired';
+      throw err;
+    }
+    return body as PublicSafeSharePayload;
   },
 };

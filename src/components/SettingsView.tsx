@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Cpu, Loader2, User as UserIcon, Shield, Database, Lock, LogOut, CheckCircle2, Trash2, CopyCheck, Smartphone, Maximize2, Minimize2, Crown, Layers, ArrowRight, Zap } from 'lucide-react';
+import { RefreshCw, Cpu, Loader2, User as UserIcon, Shield, Database, Lock, LogOut, CheckCircle2, Trash2, CopyCheck, Smartphone, Maximize2, Minimize2, Crown, Layers, ArrowRight, Zap, Fingerprint, EyeOff, KeyRound } from 'lucide-react';
 import { api } from '../services/api';
 import { isNativePlatform, isFullscreenActive, toggleStatusBar } from '../utils/statusBar';
+import {
+  isPlatformBiometricAvailable,
+  hasEnrolledVaultBiometric,
+  enrollVaultBiometric,
+  getDecoyPinHash,
+  setDecoyPinHash,
+  clearDecoyPinHash,
+  getPrivacyCurtainEnabled,
+  setPrivacyCurtainEnabled,
+} from '../utils/biometricVault';
+import { AlbumPinModal } from './AlbumPinModal';
 import type { User, Screenshot, VaultInsightsSummary } from '../types';
 
 interface SettingsViewProps {
@@ -26,6 +37,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [isCleaningDups, setIsCleaningDups] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(isFullscreenActive());
   const isNative = isNativePlatform();
+  const isPaid = user.subscription_tier === 'basic' || user.subscription_tier === 'pro';
+  const [bioAvailable, setBioAvailable] = useState(false);
+  const [bioEnrolled, setBioEnrolled] = useState(hasEnrolledVaultBiometric(user.id));
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
+  const [hasDecoyPin, setHasDecoyPin] = useState(Boolean(getDecoyPinHash(user.id)));
+  const [isDecoyModalOpen, setIsDecoyModalOpen] = useState(false);
+  const [curtainEnabled, setCurtainEnabled] = useState(getPrivacyCurtainEnabled());
+
+  useEffect(() => {
+    isPlatformBiometricAvailable().then(setBioAvailable).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const handleStatusChange = () => {
@@ -319,6 +341,151 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Paid Vault Security Controls (Biometrics, Decoy PIN, App-Switch Curtain) */}
+      <div className="liquid-glass-card rounded-[22px] p-4.5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <KeyRound className="h-4 w-4 text-[#3478F6] stroke-[2]" />
+            <span>Paid Vault Security Shield</span>
+          </div>
+          {!isPaid && (
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-black uppercase text-white">
+              PAID
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          {/* App-Switch Privacy Curtain */}
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <EyeOff className="h-4 w-4 text-[#3478F6] shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-[#172B4D] truncate">App-Switch Privacy Curtain</p>
+                <p className="text-[10.5px] text-slate-500 truncate">
+                  Blur vault & auto-lock secrets when leaving app
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPaid) {
+                  onOpenSubscription?.();
+                  return;
+                }
+                const next = !curtainEnabled;
+                setCurtainEnabled(next);
+                setPrivacyCurtainEnabled(next);
+                window.dispatchEvent(new CustomEvent('recall:curtain-pref', { detail: next }));
+              }}
+              className={`shrink-0 rounded-full px-3 py-1 text-[10.5px] font-bold transition-all cursor-pointer ${
+                isPaid && curtainEnabled
+                  ? 'bg-[#3478F6] text-white'
+                  : 'bg-slate-200/80 text-slate-600'
+              }`}
+            >
+              {isPaid && curtainEnabled ? 'On' : 'Off'}
+            </button>
+          </div>
+
+          {/* Decoy PIN */}
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Lock className="h-4 w-4 text-amber-600 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-[#172B4D] truncate">Decoy 4-Digit PIN</p>
+                <p className="text-[10.5px] text-slate-500 truncate">
+                  {hasDecoyPin ? 'Active: opens empty decoy album silently' : 'Opens harmless decoy vault when entered'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {hasDecoyPin && isPaid && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearDecoyPinHash(user.id);
+                    setHasDecoyPin(false);
+                  }}
+                  className="rounded-full bg-rose-50 px-2.5 py-1 text-[10.5px] font-bold text-rose-600 border border-rose-200 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPaid) {
+                    onOpenSubscription?.();
+                    return;
+                  }
+                  setIsDecoyModalOpen(true);
+                }}
+                className="rounded-full liquid-glass-pill px-3 py-1 text-[10.5px] font-bold text-[#3478F6] cursor-pointer"
+              >
+                {hasDecoyPin ? 'Change' : 'Set PIN'}
+              </button>
+            </div>
+          </div>
+
+          {/* Hardware Biometric Unlock */}
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Fingerprint className="h-4 w-4 text-emerald-600 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-[#172B4D] truncate">Biometric Album Key</p>
+                <p className="text-[10.5px] text-slate-500 truncate">
+                  {bioEnrolled
+                    ? 'Device passkey / fingerprint enrolled'
+                    : bioAvailable
+                    ? 'Use device fingerprint / face on locked albums'
+                    : 'Not supported in this web view (PIN fallback active)'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!isPaid) {
+                  onOpenSubscription?.();
+                  return;
+                }
+                setBioMessage(null);
+                try {
+                  const ok = await enrollVaultBiometric(user.id, user.name || 'Recall Vault');
+                  setBioEnrolled(ok);
+                  setBioMessage(ok ? 'Biometric hardware passkey linked!' : 'Hardware biometrics unavailable on this browser.');
+                } catch {
+                  setBioMessage('Biometric enrollment cancelled.');
+                }
+              }}
+              className="shrink-0 rounded-full liquid-glass-pill px-3 py-1 text-[10.5px] font-bold text-[#172B4D] cursor-pointer"
+            >
+              {bioEnrolled ? 'Re-link' : 'Enable'}
+            </button>
+          </div>
+          {bioMessage && (
+            <p className="text-[10.5px] font-semibold text-[#3478F6] px-1">{bioMessage}</p>
+          )}
+        </div>
+      </div>
+
+      <AlbumPinModal
+        isOpen={isDecoyModalOpen}
+        mode="set"
+        albumTitle="Decoy Safe Mode"
+        userId={user.id}
+        onSuccess={(pinHash) => {
+          if (pinHash) {
+            setDecoyPinHash(pinHash, user.id);
+            setHasDecoyPin(true);
+          }
+          setIsDecoyModalOpen(false);
+        }}
+        onClose={() => setIsDecoyModalOpen(false)}
+      />
 
       {/* Vision Index Upgrade Card */}
       <div className="liquid-glass-card rounded-[24px] p-4 space-y-3">

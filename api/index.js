@@ -19256,14 +19256,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto12.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash2 = crypto13.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash2 + '"';
     }
@@ -22770,17 +22770,17 @@ var require_dist3 = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports) {
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto12.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto13.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(input, secret) {
       if ("string" != typeof input) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input.slice(0, input.lastIndexOf(".")), expectedInput = exports.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input);
-      return expectedBuffer.length === inputBuffer.length && crypto12.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto13.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -28897,14 +28897,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports, module) {
     var Buffer2 = require_safe_buffer().Buffer;
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util3 = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto12.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto13.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -28994,17 +28994,17 @@ var require_jwa = __commonJS({
       return function sign2(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto12.createHmac("sha" + bits, secret);
+        var hmac = crypto13.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto12 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual = "timingSafeEqual" in crypto13 ? function timingSafeEqual2(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto12.timingSafeEqual(a, b);
+      return crypto13.timingSafeEqual(a, b);
     } : function timingSafeEqual2(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -29021,7 +29021,7 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto12.createSign("RSA-SHA" + bits);
+        var signer = crypto13.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -29031,7 +29031,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto12.createVerify("RSA-SHA" + bits);
+        var verifier = crypto13.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -29040,11 +29040,11 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto12.createSign("RSA-SHA" + bits);
+        var signer = crypto13.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto13.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto13.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -29054,12 +29054,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto12.createVerify("RSA-SHA" + bits);
+        var verifier = crypto13.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto13.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto13.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -45843,7 +45843,7 @@ var require_disk = __commonJS({
     var fs10 = __require("fs");
     var os4 = __require("os");
     var path8 = __require("path");
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     var pipeline3 = __require("stream").pipeline;
     var MulterError = require_multer_error();
     var openStreams = /* @__PURE__ */ new WeakMap();
@@ -45855,7 +45855,7 @@ var require_disk = __commonJS({
       if (flush.onClosed) flush.onClosed();
     }
     function getFilename(req, file, cb) {
-      crypto12.randomBytes(16, function(err, raw) {
+      crypto13.randomBytes(16, function(err, raw) {
         cb(err, err ? void 0 : raw.toString("hex"));
       });
     }
@@ -55255,7 +55255,7 @@ var require_form_data = __commonJS({
     var parseUrl = __require("url").parse;
     var fs10 = __require("fs");
     var Stream3 = __require("stream").Stream;
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     var mime = require_mime_types3();
     var asynckit = require_asynckit();
     var setToStringTag = require_es_set_tostringtag();
@@ -55464,7 +55464,7 @@ var require_form_data = __commonJS({
       return Buffer.concat([dataBuffer, Buffer.from(this._lastBoundary())]);
     };
     FormData2.prototype._generateBoundary = function() {
-      this._boundary = "--------------------------" + crypto12.randomBytes(12).toString("hex");
+      this._boundary = "--------------------------" + crypto13.randomBytes(12).toString("hex");
     };
     FormData2.prototype.getLengthSync = function() {
       var knownLength = this._overheadLength + this._valueLength;
@@ -56554,7 +56554,7 @@ var require_axios = __commonJS({
   "node_modules/axios/dist/node/axios.cjs"(exports, module) {
     "use strict";
     var FormData$1 = require_form_data();
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     var url = __require("url");
     var HttpsProxyAgent = require_dist5();
     var http2 = __require("http");
@@ -58102,7 +58102,7 @@ var require_axios = __commonJS({
         length
       } = alphabet;
       const randomValues = new Uint32Array(size);
-      crypto12.randomFillSync(randomValues);
+      crypto13.randomFillSync(randomValues);
       for (let i = 0; i < size; i++) {
         str += alphabet[randomValues[i] % length];
       }
@@ -61200,12 +61200,12 @@ var require_axios = __commonJS({
         if (utils$1.isFunction(platform.generateString)) {
           boundary = "axios-" + platform.generateString(36, "0123456789abcdef");
         } else {
-          const crypto13 = utils$1.global.crypto;
-          if (!crypto13 || !utils$1.isFunction(crypto13.getRandomValues)) {
+          const crypto14 = utils$1.global.crypto;
+          if (!crypto14 || !utils$1.isFunction(crypto14.getRandomValues)) {
             throw new AxiosError("Random byte generation is not supported", AxiosError.ERR_NOT_SUPPORT);
           }
           const random = new Uint8Array(18);
-          crypto13.getRandomValues(random);
+          crypto14.getRandomValues(random);
           boundary = "axios-" + Array.from(random, (value) => ("0" + value.toString(16)).slice(-2)).join("");
         }
       }
@@ -62292,7 +62292,7 @@ var require_razorpay_utils = __commonJS({
         return o2 && "function" == typeof Symbol && o2.constructor === Symbol && o2 !== Symbol.prototype ? "symbol" : typeof o2;
       }, _typeof(o);
     }
-    var crypto12 = __require("crypto");
+    var crypto13 = __require("crypto");
     function getDateInSecs(date) {
       return +new Date(date) / 1e3;
     }
@@ -62329,12 +62329,12 @@ var require_razorpay_utils = __commonJS({
       return new Error("\n".concat(summary, "\n") + "Expected(".concat(_typeof(expectedVal), ")\n").concat(prettify(expectedVal), "\n\n") + "Got(".concat(_typeof(gotVal), ")\n").concat(prettify(gotVal)));
     }
     function validateWebhookSignature(body, signature, secret) {
-      var crypto13 = __require("crypto");
+      var crypto14 = __require("crypto");
       if (!isDefined(body) || !isDefined(signature) || !isDefined(secret)) {
         throw Error("Invalid Parameters: Please give request body,signature sent in X-Razorpay-Signature header and webhook secret from dashboard as parameters");
       }
       body = body.toString();
-      var expectedSignature = crypto13.createHmac("sha256", secret).update(body).digest("hex");
+      var expectedSignature = crypto14.createHmac("sha256", secret).update(body).digest("hex");
       return expectedSignature === signature;
     }
     function validatePaymentVerification() {
@@ -62370,8 +62370,8 @@ var require_razorpay_utils = __commonJS({
     function encrypt(dataToEncrypt, secret) {
       try {
         var keyBytes = Buffer.from(secret.slice(0, 16), "utf8");
-        var iv = crypto12.randomBytes(12);
-        var cipher = crypto12.createCipheriv("aes-128-gcm", keyBytes, iv);
+        var iv = crypto13.randomBytes(12);
+        var cipher = crypto13.createCipheriv("aes-128-gcm", keyBytes, iv);
         var encryptedData = cipher.update(dataToEncrypt, "utf8");
         encryptedData = Buffer.concat([encryptedData, cipher["final"]()]);
         var authTag = cipher.getAuthTag();
@@ -70292,6 +70292,22 @@ var SCHEMA_DDL = `
   CREATE INDEX IF NOT EXISTS idx_game_user ON game_results(user_id);
   CREATE INDEX IF NOT EXISTS idx_game_kills ON game_results(kills);
 
+  CREATE TABLE IF NOT EXISTS safe_shares (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    screenshot_id TEXT NOT NULL,
+    title TEXT,
+    image_data TEXT NOT NULL,
+    mime_type TEXT NOT NULL DEFAULT 'image/png',
+    expires_at TEXT NOT NULL,
+    max_views INTEGER,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    redacted_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_safe_shares_user ON safe_shares(user_id);
+
   CREATE VIRTUAL TABLE IF NOT EXISTS screenshots_fts USING fts5(
     screenshot_id UNINDEXED,
     user_id UNINDEXED,
@@ -70350,7 +70366,21 @@ async function initDatabase() {
       description TEXT NOT NULL,
       payment_method TEXT NOT NULL,
       invoice_date TEXT NOT NULL
-    )`
+    )`,
+    `CREATE TABLE IF NOT EXISTS safe_shares (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      screenshot_id TEXT NOT NULL,
+      title TEXT,
+      image_data TEXT NOT NULL,
+      mime_type TEXT NOT NULL DEFAULT 'image/png',
+      expires_at TEXT NOT NULL,
+      max_views INTEGER,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      redacted_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_safe_shares_user ON safe_shares(user_id)`
   ];
   for (const alterSql of subCols) {
     try {
@@ -72219,21 +72249,21 @@ async function synthesizeVaultAnswer(query, topMatches) {
       provider: "Recall Index"
     };
   }
-  const evidenceBlock = topMatches.slice(0, 6).map((m, idx) => {
+  const evidenceBlock = topMatches.slice(0, 10).map((m, idx) => {
     const parts = [`[Item ${idx + 1} | ID: ${m.id} | File: ${m.filename} | Category: ${m.category}]`];
-    if (m.visual_description) parts.push(`Visual: ${m.visual_description.substring(0, 350)}`);
+    if (m.visual_description) parts.push(`Visual: ${m.visual_description.substring(0, 380)}`);
     if (m.tags && m.tags.length > 0) parts.push(`Tags: ${m.tags.slice(0, 20).join(", ")}`);
-    if (m.ocr_text) parts.push(`Text: ${m.ocr_text.substring(0, 350).replace(/\n+/g, " ")}`);
+    if (m.ocr_text) parts.push(`Text: ${m.ocr_text.substring(0, 420).replace(/\n+/g, " ")}`);
     if (m.matched_game) parts.push(`Game Stat: ${m.matched_game.game_name}, ${m.matched_game.kills} kills, Rank ${m.matched_game.rank}`);
     return parts.join("\n");
   }).join("\n\n");
-  const synthesisPrompt = `You are Recall AI, the user's private visual & screenshot memory assistant.
-Answer the user's question directly and concisely (2-3 crisp sentences max) using ONLY the matched gallery evidence below.
-Be specific: mention names, clothing/colors, exact numbers, replies, or filenames when relevant. Do not invent facts.
+  const synthesisPrompt = `You are Recall AI, the user's private whole-vault visual memory assistant.
+Synthesize a clear, direct, and genuinely helpful answer (3-5 crisp sentences or concise comparisons max) across ALL relevant matched screenshots below.
+When the user asks to compare items, total receipts, combine steps, or build an itinerary/checklist, compare or combine across multiple screenshots explicitly using exact names, prices, dates, codes, or facts found in the evidence. Never invent facts.
 
 Return a VALID JSON object:
 {
-  "answer": "Concise, helpful direct answer synthesizing what is found across the images.",
+  "answer": "Concise, helpful cross-screenshot synthesis answering the question.",
   "cited_ids": ["exact_item_ids_that_directly_support_the_answer"]
 }
 
@@ -72252,7 +72282,7 @@ ${evidenceBlock}`;
             model: "openai/gpt-oss-120b",
             messages: [{ role: "user", content: synthesisPrompt }],
             response_format: { type: "json_object" },
-            max_tokens: 400,
+            max_tokens: 550,
             temperature: 0.15
           })
         });
@@ -72283,7 +72313,7 @@ ${evidenceBlock}`;
             model: "openai/gpt-4o-mini",
             messages: [{ role: "user", content: synthesisPrompt }],
             response_format: { type: "json_object" },
-            max_tokens: 400,
+            max_tokens: 550,
             temperature: 0.15
           })
         });
@@ -88726,6 +88756,7 @@ var authRoutes_default = router;
 // server/routes/screenshotRoutes.ts
 var import_express2 = __toESM(require_express2(), 1);
 var import_multer = __toESM(require_multer(), 1);
+import crypto11 from "crypto";
 import path5 from "path";
 import fs7 from "fs";
 
@@ -89293,6 +89324,221 @@ ${desc}`;
   return candidates.sort((a, b) => b.ageDays - a.ageDays);
 }
 
+// server/services/spendRadarService.ts
+var MERCHANT_RULES = [
+  { pattern: /\b(swiggy|instamart)\b/i, name: "Swiggy", bucket: "Food & Dining" },
+  { pattern: /\b(zomato|blinkit)\b/i, name: "Zomato / Blinkit", bucket: "Food & Dining" },
+  { pattern: /\b(zepto)\b/i, name: "Zepto", bucket: "Food & Dining" },
+  { pattern: /\b(starbucks|mcdonald|domino|kfc|burger\s*king|cafe)\b/i, name: "Cafe & Dining", bucket: "Food & Dining" },
+  { pattern: /\b(uber|ola|rapido|namma\s*yatri|redbus)\b/i, name: "Rides & Transit", bucket: "Travel & Rides" },
+  { pattern: /\b(indigo|6e[-\s]?\d+|air\s*india|vistara|akasa|irctc|makemytrip|goibibo|ixigo|indigo)\b/i, name: "Flights & Rail", bucket: "Travel & Rides" },
+  { pattern: /\b(bookmyshow|pvr|inox|district)\b/i, name: "Entertainment", bucket: "Shopping" },
+  { pattern: /\b(amazon|amzn)\b/i, name: "Amazon", bucket: "Shopping" },
+  { pattern: /\b(flipkart|myntra|ajio|nykaa|meesho)\b/i, name: "Online Shopping", bucket: "Shopping" },
+  { pattern: /\b(razorpay|phonepe|google\s*pay|gpay|paytm|bhim|cred|super\.money|upi)\b/i, name: "UPI Payment", bucket: "Bills & UPI" },
+  { pattern: /\b(airtel|jio|vi|bescom|electricity|broadband|wifi|recharge|netflix|spotify|apple|youtube)\b/i, name: "Bills & Subscriptions", bucket: "Bills & UPI" }
+];
+function inferCurrency(text) {
+  if (/₹|\b(?:rs\.?|inr)\b/i.test(text)) return "\u20B9";
+  if (/\$|\busd\b/i.test(text)) return "$";
+  if (/€|\beur\b/i.test(text)) return "\u20AC";
+  if (/£|\bgbp\b/i.test(text)) return "\xA3";
+  return "\u20B9";
+}
+function parseNumericAmount(raw) {
+  const normalized2 = raw.replace(/,/g, "").trim();
+  const val = Number.parseFloat(normalized2);
+  if (!Number.isFinite(val) || val <= 0 || val > 5e6) return null;
+  return Math.round(val * 100) / 100;
+}
+function extractBestAmount(ocr, desc) {
+  const combined = `${ocr}
+${desc}`;
+  const priorityPatterns = [
+    /(?:grand\s*total|total\s*paid|amount\s*paid|paid\s*to|paid|debited(?:\s*for)?|order\s*total|bill\s*amount|total)\s*[:\-]?\s*(?:₹|\$|€|£|rs\.?|inr|usd)?\s*([\d,]+(?:\.\d{1,2})?)/gi,
+    /(?:₹|\$|€|£|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:paid|debited|completed|success|successful)/gi
+  ];
+  for (const pat of priorityPatterns) {
+    const matches = Array.from(combined.matchAll(pat));
+    const candidates = matches.map((m) => parseNumericAmount(m[1])).filter((v) => v !== null && v >= 1);
+    if (candidates.length > 0) {
+      return Math.max(...candidates);
+    }
+  }
+  const symbolMatches = Array.from(
+    combined.matchAll(/(?:₹|\$|€|£|\brs\.?\s*|\binr\s*)([\d,]+(?:\.\d{1,2})?)/gi)
+  );
+  const symbolValues = symbolMatches.map((m) => parseNumericAmount(m[1])).filter((v) => v !== null && v >= 1 && !(v >= 2020 && v <= 2035 && Number.isInteger(v)));
+  if (symbolValues.length > 0) {
+    return Math.max(...symbolValues);
+  }
+  return null;
+}
+function inferMerchant(ocr, desc, filename, category) {
+  const haystack = `${ocr}
+${desc}
+${filename}`;
+  for (const rule of MERCHANT_RULES) {
+    if (rule.pattern.test(haystack)) {
+      return { merchant: rule.name, bucket: rule.bucket };
+    }
+  }
+  const paidToMatch = ocr.match(/(?:paid\s*to|to\s*:|merchant\s*:|payee\s*:)\s*([A-Za-z][A-Za-z0-9 &._-]{2,28})/i);
+  if (paidToMatch?.[1]) {
+    return {
+      merchant: paidToMatch[1].trim(),
+      bucket: category === "food_dining" ? "Food & Dining" : category === "ticket_travel" ? "Travel & Rides" : "Bills & UPI"
+    };
+  }
+  const cleanFile = filename.replace(/\.[a-z0-9]+$/i, "").replace(/^(?:screenshot|img|photo|pxl|wa)[_-]*/i, "").replace(/[_-]+/g, " ").trim();
+  return {
+    merchant: cleanFile && !/^\d+$/.test(cleanFile) ? cleanFile.slice(0, 26) : "Receipt / Payment",
+    bucket: category === "food_dining" ? "Food & Dining" : category === "ticket_travel" ? "Travel & Rides" : category === "product_shopping" ? "Shopping" : "Bills & UPI"
+  };
+}
+function formatMonthLabel(monthKey) {
+  const [y, m] = monthKey.split("-").map(Number);
+  if (!y || !m) return monthKey;
+  const date = new Date(Date.UTC(y, m - 1, 1));
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+function buildSpendRadar(userScreenshots) {
+  const rawTxns = [];
+  for (const sc of userScreenshots) {
+    if (sc.processing_status && sc.processing_status !== "ready") continue;
+    const ocr = String(sc.ocr_text || "");
+    const desc = String(sc.visual_description || "");
+    const category = String(sc.category || "other");
+    const combined = `${ocr}
+${desc}`;
+    const looksFinancial = category === "receipt_finance" || category === "product_shopping" || category === "ticket_travel" || category === "food_dining" || /[₹$€£]|\b(?:rs\.?|inr|upi|utr|paid|debited|invoice|receipt|order\s*(?:id|total)|bill)\b/i.test(combined);
+    if (!looksFinancial) continue;
+    const amount = extractBestAmount(ocr, desc);
+    if (amount === null) continue;
+    const currency = inferCurrency(combined);
+    const { merchant, bucket } = inferMerchant(ocr, desc, String(sc.original_filename || ""), category);
+    const rawDate = sc.captured_at || sc.uploaded_at || sc.created_at || (/* @__PURE__ */ new Date()).toISOString();
+    const dt = new Date(rawDate);
+    const validDt = Number.isNaN(dt.getTime()) ? /* @__PURE__ */ new Date() : dt;
+    const monthKey = `${validDt.getUTCFullYear()}-${String(validDt.getUTCMonth() + 1).padStart(2, "0")}`;
+    const utrMatch = ocr.match(/(?:utr|txn(?:\s*id)?|ref(?:\s*no)?|order\s*(?:id|#))\s*[:#\-]?\s*([A-Z0-9]{6,22})/i);
+    rawTxns.push({
+      id: `tx_${sc.id}`,
+      screenshotId: sc.id,
+      merchant,
+      amount,
+      currency,
+      bucket,
+      dateStr: validDt.toISOString(),
+      monthKey,
+      utrRef: utrMatch?.[1],
+      isPotentialDuplicate: false,
+      originalFilename: sc.original_filename || "Receipt",
+      timestampMs: validDt.getTime()
+    });
+  }
+  rawTxns.sort((a, b) => b.timestampMs - a.timestampMs);
+  for (let i = 0; i < rawTxns.length; i++) {
+    for (let j = i + 1; j < rawTxns.length; j++) {
+      const a = rawTxns[i];
+      const b = rawTxns[j];
+      const hoursApart = Math.abs(a.timestampMs - b.timestampMs) / (1e3 * 60 * 60);
+      if (hoursApart <= 48 && a.amount === b.amount && a.currency === b.currency && a.merchant.toLowerCase() === b.merchant.toLowerCase()) {
+        a.isPotentialDuplicate = true;
+        b.isPotentialDuplicate = true;
+      }
+    }
+  }
+  const currencyTotals = {};
+  const monthMap = /* @__PURE__ */ new Map();
+  const bucketMap = /* @__PURE__ */ new Map();
+  for (const tx of rawTxns) {
+    currencyTotals[tx.currency] = Math.round(((currencyTotals[tx.currency] || 0) + tx.amount) * 100) / 100;
+  }
+  let primaryCurrency = "\u20B9";
+  let bestCurScore = -1;
+  for (const [cur, total] of Object.entries(currencyTotals)) {
+    if (total > bestCurScore) {
+      bestCurScore = total;
+      primaryCurrency = cur;
+    }
+  }
+  let totalPrimary = 0;
+  for (const tx of rawTxns) {
+    if (tx.currency !== primaryCurrency) continue;
+    totalPrimary = Math.round((totalPrimary + tx.amount) * 100) / 100;
+    const mEntry = monthMap.get(tx.monthKey) || { total: 0, count: 0 };
+    mEntry.total = Math.round((mEntry.total + tx.amount) * 100) / 100;
+    mEntry.count += 1;
+    monthMap.set(tx.monthKey, mEntry);
+    const bEntry = bucketMap.get(tx.bucket) || { total: 0, count: 0 };
+    bEntry.total = Math.round((bEntry.total + tx.amount) * 100) / 100;
+    bEntry.count += 1;
+    bucketMap.set(tx.bucket, bEntry);
+  }
+  const monthlyTotals = Array.from(monthMap.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([month, v]) => ({
+    month,
+    label: formatMonthLabel(month),
+    total: v.total,
+    count: v.count
+  }));
+  const categoryBreakdown = Array.from(bucketMap.entries()).map(([bucket, v]) => ({
+    bucket,
+    total: v.total,
+    count: v.count,
+    percent: totalPrimary > 0 ? Math.round(v.total / totalPrimary * 100) : 0
+  })).sort((a, b) => b.total - a.total);
+  return {
+    primary_currency: primaryCurrency,
+    total_spent: totalPrimary,
+    currency_totals: currencyTotals,
+    transaction_count: rawTxns.length,
+    duplicate_alert_count: rawTxns.filter((t) => t.isPotentialDuplicate).length,
+    monthly_totals: monthlyTotals,
+    category_breakdown: categoryBreakdown,
+    transactions: rawTxns.map(({ timestampMs: _ts, ...rest }) => rest)
+  };
+}
+
+// server/utils/planAccess.ts
+async function getUserPlanAccess(userId) {
+  const row = await db.prepare(
+    "SELECT subscription_tier, subscription_status, subscription_expires_at, trial_ends_at FROM users WHERE id = ?"
+  ).get(userId);
+  let tier = row?.subscription_tier === "pro" ? "pro" : row?.subscription_tier === "basic" ? "basic" : "free";
+  const now = Date.now();
+  if (row?.subscription_status === "trialing" && row?.trial_ends_at && new Date(row.trial_ends_at).getTime() < now) {
+    tier = "free";
+    try {
+      await db.prepare("UPDATE users SET subscription_tier = 'free', subscription_plan = 'free' WHERE id = ?").run(userId);
+    } catch {
+    }
+  } else if (tier !== "free" && row?.subscription_expires_at && new Date(row.subscription_expires_at).getTime() < now) {
+    tier = "free";
+    try {
+      await db.prepare(
+        "UPDATE users SET subscription_tier = 'free', subscription_status = 'expired', subscription_plan = 'free' WHERE id = ?"
+      ).run(userId);
+    } catch {
+    }
+  }
+  return {
+    tier,
+    isPaid: tier === "basic" || tier === "pro",
+    isBasic: tier === "basic",
+    isPro: tier === "pro"
+  };
+}
+function requirePaidAccess(res, access, featureName) {
+  if (access.isPaid) return true;
+  res.status(403).json({
+    error: `${featureName} is included in Recall Basic & Pro plans. Upgrade to unlock.`,
+    code: "UPGRADE_REQUIRED",
+    required_tier: "paid"
+  });
+  return false;
+}
+
 // server/routes/screenshotRoutes.ts
 var router2 = (0, import_express2.Router)();
 var isVercel = Boolean(process.env.VERCEL);
@@ -89696,6 +89942,8 @@ router2.get("/digest", authMiddleware, async (req, res) => {
   try {
     const userId = req.user.id;
     const userEmail = req.user?.email || userId;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, "Time-Aware Expiry & Vault Digest")) return;
     const screenshots = await db.prepare(`
       SELECT 
         id, original_filename, file_size, uploaded_at, captured_at, category, ocr_text, visual_description, created_at
@@ -89709,6 +89957,172 @@ router2.get("/digest", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error("Fetch digest error:", err);
     res.status(500).json({ error: "Failed to extract vault digest" });
+  }
+});
+router2.get("/spend-radar", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const userEmail = req.user?.email || userId;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, "Spend & Receipt Radar")) return;
+    const screenshots = await db.prepare(`
+      SELECT
+        id, original_filename, file_size, uploaded_at, captured_at, category, processing_status, ocr_text, visual_description, created_at
+      FROM screenshots
+      WHERE (user_id = ? OR (user_id IN (SELECT id FROM users WHERE email = ? AND email IS NOT NULL AND email != '')))
+        AND processing_status = 'ready'
+      ORDER BY created_at DESC
+    `).all(userId, userEmail);
+    const radar = buildSpendRadar(screenshots);
+    res.json(radar);
+  } catch (err) {
+    console.error("Spend radar error:", err);
+    res.status(500).json({ error: "Failed to analyze spend & receipts" });
+  }
+});
+router2.post("/safe-links", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, "Self-Destructing Safe Share Links")) return;
+    const { screenshot_id, title, image_data, expires_in_hours = 24, max_views = null, redacted_count = 0 } = req.body || {};
+    if (!screenshot_id || typeof image_data !== "string" || !image_data.startsWith("data:image/")) {
+      res.status(400).json({ error: "Valid sanitized image data is required to create a Safe Share link." });
+      return;
+    }
+    if (image_data.length > 14 * 1024 * 1024) {
+      res.status(413).json({ error: "Sanitized image is too large for link sharing." });
+      return;
+    }
+    const parsedMime = image_data.slice(5, image_data.indexOf(";")) || "image/png";
+    const base64Payload = image_data.includes(",") ? image_data.split(",")[1] : image_data;
+    const clampedHours = Math.max(1, Math.min(168, Number(expires_in_hours) || 24));
+    const expiresAt = new Date(Date.now() + clampedHours * 60 * 60 * 1e3).toISOString();
+    const parsedMaxViews = max_views === 1 || max_views === "1" ? 1 : max_views ? Math.max(1, Math.min(50, Number(max_views))) : null;
+    const token = `ss_${crypto11.randomBytes(12).toString("hex")}`;
+    const createdAt = (/* @__PURE__ */ new Date()).toISOString();
+    await db.prepare(`
+      INSERT INTO safe_shares (
+        id, user_id, screenshot_id, title, image_data, mime_type, expires_at, max_views, view_count, redacted_count, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(
+      token,
+      userId,
+      String(screenshot_id),
+      typeof title === "string" ? title.slice(0, 120) : "Sanitized Memory",
+      base64Payload,
+      parsedMime,
+      expiresAt,
+      parsedMaxViews,
+      Math.max(0, Number(redacted_count) || 0),
+      createdAt
+    );
+    res.status(201).json({
+      id: token,
+      share_path: `/share/${token}`,
+      expires_at: expiresAt,
+      max_views: parsedMaxViews,
+      redacted_count: Math.max(0, Number(redacted_count) || 0),
+      created_at: createdAt
+    });
+  } catch (err) {
+    console.error("Create safe link error:", err);
+    res.status(500).json({ error: "Failed to create Safe Share link" });
+  }
+});
+router2.get("/safe-links", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, "Safe Share Link Manager")) return;
+    const rows = await db.prepare(`
+      SELECT id, screenshot_id, title, expires_at, max_views, view_count, redacted_count, created_at
+      FROM safe_shares
+      WHERE user_id = ?
+      ORDER BY created_at DESC
+      LIMIT 30
+    `).all(userId);
+    const nowMs = Date.now();
+    const links = rows.map((r) => ({
+      ...r,
+      share_path: `/share/${r.id}`,
+      is_expired: new Date(r.expires_at).getTime() <= nowMs || r.max_views !== null && r.view_count >= r.max_views
+    }));
+    res.json({ links });
+  } catch (err) {
+    console.error("List safe links error:", err);
+    res.status(500).json({ error: "Failed to list Safe Share links" });
+  }
+});
+router2.delete("/safe-links/:token", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const access = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, access, "Safe Share Link Manager")) return;
+    await db.prepare("DELETE FROM safe_shares WHERE id = ? AND user_id = ?").run(req.params.token, userId);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Delete safe link error:", err);
+    res.status(500).json({ error: "Failed to revoke Safe Share link" });
+  }
+});
+router2.get("/safe-links/public/:token", async (req, res) => {
+  try {
+    const { token } = req.params;
+    if (!token || !/^ss_[a-f0-9]{16,40}$/i.test(token)) {
+      res.status(404).json({ error: "Safe Share link not found or invalid." });
+      return;
+    }
+    const row = await db.prepare(`
+      SELECT id, title, image_data, mime_type, expires_at, max_views, view_count, redacted_count, created_at
+      FROM safe_shares
+      WHERE id = ?
+    `).get(token);
+    if (!row) {
+      res.status(404).json({ error: "This Safe Share link does not exist or has already self-destructed.", status: "burned" });
+      return;
+    }
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      await db.prepare("DELETE FROM safe_shares WHERE id = ?").run(token);
+      res.status(410).json({ error: "This Safe Share link has expired and been permanently purged.", status: "expired" });
+      return;
+    }
+    if (row.max_views !== null && row.view_count >= row.max_views) {
+      await db.prepare("DELETE FROM safe_shares WHERE id = ?").run(token);
+      res.status(410).json({ error: "This one-time Safe Share link has already been viewed and burned.", status: "burned" });
+      return;
+    }
+    const updateRes = await db.prepare(`
+      UPDATE safe_shares
+      SET view_count = view_count + 1
+      WHERE id = ? AND (max_views IS NULL OR view_count < max_views)
+    `).run(token);
+    if (!updateRes || updateRes.changes === 0) {
+      res.status(410).json({ error: "This Safe Share link is no longer available.", status: "burned" });
+      return;
+    }
+    const newViewCount = Number(row.view_count || 0) + 1;
+    const isFinalView = row.max_views !== null && newViewCount >= row.max_views;
+    if (isFinalView) {
+      try {
+        await db.prepare("DELETE FROM safe_shares WHERE id = ?").run(token);
+      } catch {
+      }
+    }
+    res.json({
+      id: row.id,
+      title: row.title || "Sanitized Memory",
+      image_data: `data:${row.mime_type || "image/png"};base64,${row.image_data}`,
+      expires_at: row.expires_at,
+      max_views: row.max_views,
+      view_count: newViewCount,
+      redacted_count: row.redacted_count || 0,
+      is_final_view: isFinalView,
+      created_at: row.created_at
+    });
+  } catch (err) {
+    console.error("Public safe link fetch error:", err);
+    res.status(500).json({ error: "Failed to load Safe Share link" });
   }
 });
 router2.get("/clutter", authMiddleware, async (req, res) => {
@@ -91168,14 +91582,18 @@ router3.post("/ask", authMiddleware, async (req, res) => {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
+    const planAccess = await getUserPlanAccess(userId);
+    if (!requirePaidAccess(res, planAccess, "Ask Your Whole Vault AI Synthesis")) {
+      return;
+    }
     const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
     const category = typeof req.body?.category === "string" ? req.body.category : "all";
     if (!query) {
       res.status(400).json({ error: "Search question is required" });
       return;
     }
-    const searchResponse = await executeHybridSearch(userId, query, { category });
-    const topItems = searchResponse.results.slice(0, 6).map((item) => {
+    const searchResponse = await executeHybridSearch(userId, query, { category }, req.user?.email);
+    const topItems = searchResponse.results.slice(0, 10).map((item) => {
       const sc = item.screenshot;
       let parsedTags = [];
       if (Array.isArray(sc.tags)) {
@@ -91484,7 +91902,7 @@ var import_express5 = __toESM(require_express2(), 1);
 
 // server/services/razorpayService.ts
 var import_razorpay = __toESM(require_razorpay(), 1);
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 var razorpayInstance = null;
 function getRazorpayClient() {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -91509,13 +91927,13 @@ function getRazorpayPublicKey() {
 function verifyRazorpayOrderSignature(orderId, paymentId, signature) {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keySecret) return false;
-  const expectedSignature = crypto11.createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
+  const expectedSignature = crypto12.createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
   return safeEqualHex(expectedSignature, signature);
 }
 function verifyWebhookSignature(body, signature) {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!webhookSecret) return false;
-  const expectedSignature = crypto11.createHmac("sha256", webhookSecret).update(body).digest("hex");
+  const expectedSignature = crypto12.createHmac("sha256", webhookSecret).update(body).digest("hex");
   return safeEqualHex(expectedSignature, signature);
 }
 
@@ -91539,21 +91957,22 @@ var BASIC_SCREENSHOT_LIMIT = 500;
 var BASIC_DAILY_AI_LIMIT = 25;
 var PRO_PERKS = [
   "Unlimited screenshot vault storage",
-  "Unlimited Apple-style Visual Look-Up interactive pins",
-  "Unlimited multi-turn Gemini AI screenshot chat",
-  "Multi-screenshot conversation thread stitcher",
-  "One-tap AI clutter sweeper & duplicate cleanup",
-  "Proactive Vault Digest (Coupons, events, bills)",
-  "Turbo edge cloud OCR & neural semantic indexing",
-  "Private biometric & PIN-locked secret albums",
-  "Full high-res text, Markdown & PDF export"
+  "Ask Your Whole Vault multi-screenshot AI synthesis",
+  "Spend & Receipt Radar with duplicate & CSV export",
+  "Time-Aware Expiry & Vault Digest reminders",
+  "Safe Share with PII blur & self-destructing links",
+  "Decoy PIN, hardware biometrics & app-switch curtain",
+  "Android Share-Sheet instant screenshot capture",
+  "Multi-screenshot conversation thread stitcher & declutter broom"
 ];
 var BASIC_PERKS = [
   "Up to 500 screenshots cloud vault storage (10x free tier)",
-  "Full-text high-speed cloud OCR search",
-  "25 AI Visual Look-Up queries & chat per day",
-  "Auto-category detection (Chats, Code, Notes, Products)",
-  "Smart custom albums & high-res image downloads"
+  "Ask Your Whole Vault multi-screenshot AI synthesis",
+  "Spend & Receipt Radar with CSV expense export",
+  "Time-Aware Expiry & Vault Digest alerts",
+  "Safe Share PII blur & expiring self-destruct links",
+  "Decoy PIN, biometrics, privacy curtain & Android Share-Sheet",
+  "25 AI Visual Look-Up queries & chat per day"
 ];
 var FREE_PERKS = [
   "Up to 50 screenshots vault storage",

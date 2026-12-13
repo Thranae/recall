@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Unlock, Fingerprint, Delete, X, KeyRound } from 'lucide-react';
 import { lockBodyScroll } from '../utils/scrollLock';
 import { useBackButton } from '../utils/backHandler';
+import { isPlatformBiometricAvailable, verifyVaultBiometric } from '../utils/biometricVault';
 
 export async function hashPasscode(pin: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -19,8 +20,10 @@ interface AlbumPinModalProps {
   isOpen: boolean;
   mode: AlbumPinModalMode;
   albumTitle: string;
+  userId?: string;
   expectedPinHash?: string;
-  onSuccess: (pinHash?: string) => void;
+  expectedDecoyHash?: string | null;
+  onSuccess: (pinHash?: string, outcome?: 'primary' | 'decoy' | 'biometric') => void;
   onClose: () => void;
 }
 
@@ -40,7 +43,9 @@ export const AlbumPinModal: React.FC<AlbumPinModalProps> = ({
   isOpen,
   mode,
   albumTitle,
+  userId = 'default',
   expectedPinHash,
+  expectedDecoyHash,
   onSuccess,
   onClose,
 }) => {
@@ -128,7 +133,12 @@ export const AlbumPinModal: React.FC<AlbumPinModalProps> = ({
           if ('vibrate' in navigator) {
             navigator.vibrate?.([15, 30, 20]);
           }
-          onSuccess(enteredHash);
+          onSuccess(enteredHash, 'primary');
+        } else if (mode === 'unlock' && expectedDecoyHash && enteredHash === expectedDecoyHash) {
+          if ('vibrate' in navigator) {
+            navigator.vibrate?.([15, 25]);
+          }
+          onSuccess(enteredHash, 'decoy');
         } else {
           if (isMounted) {
             triggerError('Incorrect passcode. Please try again.');
@@ -163,18 +173,33 @@ export const AlbumPinModal: React.FC<AlbumPinModalProps> = ({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [pin, mode, isConfirming, firstPin, expectedPinHash, onSuccess, triggerError]);
+  }, [pin, mode, isConfirming, firstPin, expectedPinHash, expectedDecoyHash, onSuccess, triggerError]);
 
   const handleBiometric = async () => {
+    if (isVerifying) return;
     if ('vibrate' in navigator) {
       navigator.vibrate?.(15);
     }
-    if (mode === 'unlock' && expectedPinHash) {
-      if (typeof window !== 'undefined' && window.PublicKeyCredential) {
-        try {
-          onSuccess(expectedPinHash);
-        } catch {}
+    if (mode !== 'unlock' || !expectedPinHash) return;
+
+    setIsVerifying(true);
+    setErrorMessage(null);
+    try {
+      const supported = await isPlatformBiometricAvailable();
+      if (!supported) {
+        triggerError('Biometric hardware unavailable on this browser.');
+        return;
       }
+      const verified = await verifyVaultBiometric(userId, albumTitle);
+      if (verified) {
+        onSuccess(expectedPinHash, 'biometric');
+      } else {
+        triggerError('Biometric check failed. Enter 4-digit PIN.');
+      }
+    } catch {
+      triggerError('Biometric verification cancelled. Use PIN.');
+    } finally {
+      setIsVerifying(false);
     }
   };
 
