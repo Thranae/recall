@@ -43,15 +43,33 @@ export function extractLiveInspectorNodes(
     } else if (a.kind === 'email') {
       kind = 'email';
       actionText = 'Send Email';
+    } else if (a.kind === 'gcal') {
+      kind = 'calendar';
+      actionText = 'Google Calendar';
     } else if (a.kind === 'calendar') {
       kind = 'calendar';
-      actionText = 'Add Event';
+      actionText = 'Save .ics';
     } else if (a.kind === 'url') {
       kind = 'url';
       actionText = 'Open Link';
+    } else if (a.kind === 'tracking') {
+      kind = 'url';
+      actionText = 'Track Parcel';
+    } else if (a.kind === 'upi_pay') {
+      kind = 'upi';
+      actionText = 'Pay via UPI';
     } else if (a.kind === 'upi') {
       kind = 'upi';
-      actionText = 'Pay / Copy';
+      actionText = 'Copy UPI ID';
+    } else if (a.kind === 'wifi') {
+      kind = 'entity';
+      actionText = 'Copy Wi-Fi';
+    } else if (a.kind === 'promo') {
+      kind = 'discount';
+      actionText = 'Copy Promo';
+    } else if (a.kind === 'pnr') {
+      kind = 'entity';
+      actionText = 'Copy PNR';
     }
 
     nodes.push({
@@ -69,7 +87,7 @@ export function extractLiveInspectorNodes(
 
   // 2. Wi-Fi Password / Credential Detection
   const wifiMatch = ocr.match(/(?:wi-?fi|passcode|password|network|pwd)\s*(?:is|:|-)?\s*([A-Za-z0-9@#$_-]{6,20})\b/i);
-  if (wifiMatch && !nodes.some((n) => n.value === wifiMatch[1])) {
+  if (wifiMatch && !nodes.some((n) => n.value.toLowerCase() === wifiMatch[1].toLowerCase())) {
     nodes.push({
       id: `inspect_wifi_${wifiMatch[1]}`,
       x: 50,
@@ -133,7 +151,7 @@ export function extractLiveInspectorNodes(
 
   // 5. Discount / Promo Code
   const promoMatch = ocr.match(/(?:code|promo|coupon|use|flat|voucher|save)\s*(?:is|:|-)?\s*([A-Z0-9]{4,15})\b/i);
-  if (promoMatch && !nodes.some((n) => n.value === promoMatch[1])) {
+  if (promoMatch && !nodes.some((n) => n.value.toLowerCase() === promoMatch[1].toLowerCase())) {
     nodes.push({
       id: `inspect_promo_${promoMatch[1]}`,
       x: 65,

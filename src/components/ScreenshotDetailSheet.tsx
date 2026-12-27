@@ -38,6 +38,11 @@ import {
   KeyRound,
   CreditCard,
   Crown,
+  CalendarPlus,
+  IndianRupee,
+  Package,
+  Ticket,
+  Wifi,
 } from 'lucide-react';
 import { lockBodyScroll } from '../utils/scrollLock';
 import { api } from '../services/api';
@@ -457,10 +462,14 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
       return;
     }
     if (action.href) {
-      window.open(action.href, '_blank', 'noopener,noreferrer');
+      if (/^(?:upi|tel|mailto):/i.test(action.href)) {
+        window.location.href = action.href;
+      } else {
+        window.open(action.href, '_blank', 'noopener,noreferrer');
+      }
       return;
     }
-    navigator.clipboard.writeText(action.value);
+    navigator.clipboard.writeText(action.value).catch(() => {});
     setCopiedActionId(action.id);
     setTimeout(() => setCopiedActionId(null), 1800);
   };
@@ -2219,31 +2228,52 @@ export const ScreenshotDetailSheet: React.FC<ScreenshotDetailSheetProps> = ({
                     <div className="flex flex-wrap gap-1.5 px-0.5">
                       {smartActions.map((act) => {
                         const isCopied = copiedActionId === act.id;
+                        const isUpiPay = act.kind === 'upi_pay';
                         const ActionIcon =
-                          act.kind === 'calendar'
-                            ? Calendar
-                            : act.kind === 'maps'
-                              ? MapPin
-                              : act.kind === 'phone'
-                                ? Phone
-                                : act.kind === 'email'
-                                  ? Mail
-                                  : act.kind === 'shop'
-                                    ? ShoppingBag
-                                    : act.kind === 'url'
-                                      ? ExternalLink
-                                      : Copy;
+                          act.kind === 'gcal'
+                            ? CalendarPlus
+                            : act.kind === 'calendar'
+                              ? Calendar
+                              : act.kind === 'upi_pay'
+                                ? IndianRupee
+                                : act.kind === 'wifi'
+                                  ? Wifi
+                                  : act.kind === 'promo'
+                                    ? Tag
+                                    : act.kind === 'pnr'
+                                      ? Ticket
+                                      : act.kind === 'tracking'
+                                        ? Package
+                                        : act.kind === 'maps'
+                                          ? MapPin
+                                          : act.kind === 'phone'
+                                            ? Phone
+                                            : act.kind === 'email'
+                                              ? Mail
+                                              : act.kind === 'shop'
+                                                ? ShoppingBag
+                                                : act.kind === 'url'
+                                                  ? ExternalLink
+                                                  : Copy;
                         return (
                           <button
                             key={act.id}
                             type="button"
                             onClick={() => handleSmartAction(act)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white/85 active:bg-white border border-blue-100 px-3 py-1.5 text-[11px] font-semibold text-[#172B4D] shadow-2xs active:scale-95 transition-all cursor-pointer"
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-2xs active:scale-95 transition-all cursor-pointer border ${
+                              isUpiPay
+                                ? 'bg-emerald-50/90 active:bg-emerald-100 border-emerald-200/80 text-emerald-900'
+                                : 'bg-white/85 active:bg-white border-blue-100 text-[#172B4D]'
+                            }`}
                           >
                             {isCopied ? (
                               <Check className="h-3.5 w-3.5 text-emerald-600 stroke-[2.3]" />
                             ) : (
-                              <ActionIcon className="h-3.5 w-3.5 text-[#3478F6] stroke-[2.1]" />
+                              <ActionIcon
+                                className={`h-3.5 w-3.5 stroke-[2.1] ${
+                                  isUpiPay ? 'text-emerald-600' : 'text-[#3478F6]'
+                                }`}
+                              />
                             )}
                             <span>{isCopied ? 'Copied' : act.label}</span>
                           </button>
