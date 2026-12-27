@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Cpu, Loader2, User as UserIcon, Shield, Database, Lock, LogOut, CheckCircle2, Trash2, CopyCheck, Smartphone, Maximize2, Minimize2, Crown, Layers, ArrowRight, Zap, Fingerprint, EyeOff, KeyRound } from 'lucide-react';
+import { RefreshCw, Cpu, Loader2, User as UserIcon, Shield, Database, Lock, LogOut, CheckCircle2, Trash2, CopyCheck, Smartphone, Maximize2, Minimize2, Crown, Layers, ArrowRight, Zap, Fingerprint, EyeOff, KeyRound, Share2, ScanSearch, BellRing, History } from 'lucide-react';
 import { api } from '../services/api';
+import { recallIntake, type RecallIntakeStatus } from '../plugins/recallIntake';
 import { isNativePlatform, isFullscreenActive, toggleStatusBar } from '../utils/statusBar';
 import {
   isPlatformBiometricAvailable,
@@ -44,10 +45,168 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [hasDecoyPin, setHasDecoyPin] = useState(Boolean(getDecoyPinHash(user.id)));
   const [isDecoyModalOpen, setIsDecoyModalOpen] = useState(false);
   const [curtainEnabled, setCurtainEnabled] = useState(getPrivacyCurtainEnabled());
+  const [intakeStatus, setIntakeStatus] = useState<RecallIntakeStatus | null>(null);
+  const [intakeBusy, setIntakeBusy] = useState(false);
+  const [intakeNote, setIntakeNote] = useState<string | null>(null);
 
   useEffect(() => {
     isPlatformBiometricAvailable().then(setBioAvailable).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadIntakeStatus = () => {
+      recallIntake
+        .getStatus()
+        .then((s) => {
+          if (active) setIntakeStatus(s);
+        })
+        .catch(() => {});
+    };
+    loadIntakeStatus();
+    window.addEventListener('recall:intake-status-changed', loadIntakeStatus);
+    return () => {
+      active = false;
+      window.removeEventListener('recall:intake-status-changed', loadIntakeStatus);
+    };
+  }, []);
+
+  const handleToggleAutoUploadShares = async () => {
+    if (!isPaid) {
+      onOpenSubscription?.();
+      return;
+    }
+    if (!intakeStatus?.supported || intakeBusy) return;
+    setIntakeBusy(true);
+    setIntakeNote(null);
+    try {
+      const next = await recallIntake.setAutoUploadShares(!intakeStatus.autoUploadShares);
+      setIntakeStatus(next);
+      setIntakeNote(
+        next.autoUploadShares
+          ? 'Shared screenshots now auto-upload & AI-index in 1 tap.'
+          : 'Shared screenshots will open in the Upload sheet for review.'
+      );
+    } catch {
+      setIntakeNote('Could not update share upload preference.');
+    } finally {
+      setIntakeBusy(false);
+    }
+  };
+
+  const handleToggleScreenshotWatcher = async () => {
+    if (!isPaid) {
+      onOpenSubscription?.();
+      return;
+    }
+    if (!intakeStatus?.supported || intakeBusy) return;
+    setIntakeBusy(true);
+    setIntakeNote(null);
+    try {
+      if (!intakeStatus.watcherEnabled) {
+        const perm = await recallIntake.requestMediaPermission();
+        setIntakeStatus(perm);
+        if (perm.permissionState !== 'granted' && perm.permissionState !== 'limited') {
+          setIntakeNote('Media permission denied. Allow Photos access in Android Settings to auto-watch screenshots.');
+          return;
+        }
+        const next = await recallIntake.setWatcherEnabled(true, true);
+        setIntakeStatus(next);
+        if (next.backgroundEnabled && !next.notificationsGranted) {
+          const withNotif = await recallIntake.requestNotificationPermission();
+          setIntakeStatus(withNotif);
+        }
+        setIntakeNote(
+          perm.permissionState === 'limited'
+            ? 'Watcher enabled with selected photo access. Grant full access for automatic screenshot detection.'
+            : 'Auto-Index Watcher active! New screenshots will queue automatically.'
+        );
+      } else {
+        const next = await recallIntake.setWatcherEnabled(false, false);
+        setIntakeStatus(next);
+        setIntakeNote('Screenshot Watcher paused.');
+      }
+    } catch {
+      setIntakeNote('Failed to update Screenshot Watcher.');
+    } finally {
+      setIntakeBusy(false);
+    }
+  };
+
+  const handleToggleBackgroundWatch = async () => {
+    if (!isPaid) {
+      onOpenSubscription?.();
+      return;
+    }
+    if (!intakeStatus?.supported || !intakeStatus.watcherEnabled || intakeBusy) return;
+    setIntakeBusy(true);
+    setIntakeNote(null);
+    try {
+      const nextBg = !intakeStatus.backgroundEnabled;
+      const next = await recallIntake.setWatcherEnabled(true, nextBg);
+      setIntakeStatus(next);
+      if (nextBg && !next.notificationsGranted) {
+        const withNotif = await recallIntake.requestNotificationPermission();
+        setIntakeStatus(withNotif);
+      }
+      setIntakeNote(
+        nextBg
+          ? 'Background JobScheduler enabled (zero-battery OS trigger when screenshots arrive).'
+          : 'Background detection paused — RECALL will still detect screenshots whenever you open it.'
+      );
+    } catch {
+      setIntakeNote('Could not update background detection.');
+    } finally {
+      setIntakeBusy(false);
+    }
+  };
+
+  const handleScanBackfill = async (hours: number) => {
+    if (!isPaid) {
+      onOpenSubscription?.();
+      return;
+    }
+    if (!intakeStatus?.supported || intakeBusy) return;
+    setIntakeBusy(true);
+    setIntakeNote(null);
+    try {
+      let status = intakeStatus;
+      if (status.permissionState !== 'granted' && status.permissionState !== 'limited') {
+        status = await recallIntake.requestMediaPermission();
+        setIntakeStatus(status);
+        if (status.permissionState !== 'granted' && status.permissionState !== 'limited') {
+          setIntakeNote('Allow Photos access to import recent screenshots.');
+          return;
+        }
+      }
+      const res = await recallIntake.scanRecentScreenshots({ hours, limit: 20 });
+      setIntakeStatus(res.status);
+      if (res.count > 0) {
+        setIntakeNote(`Queued ${res.count} recent screenshot${res.count === 1 ? '' : 's'} — syncing now...`);
+        window.dispatchEvent(new CustomEvent('recall:drain-intake'));
+      } else {
+        setIntakeNote(`No new screenshots found in the last ${hours === 24 ? '24 hours' : '7 days'}.`);
+      }
+    } catch (err: any) {
+      setIntakeNote(err?.message || 'Screenshot scan failed.');
+    } finally {
+      setIntakeBusy(false);
+    }
+  };
+
+  const handleClearIntakeQueue = async () => {
+    if (!intakeStatus?.supported || intakeBusy) return;
+    setIntakeBusy(true);
+    try {
+      const res = await recallIntake.clearQueuedItems('all');
+      setIntakeStatus(res.status);
+      setIntakeNote(`Cleared ${res.removed} queued item${res.removed === 1 ? '' : 's'}.`);
+    } finally {
+      setIntakeBusy(false);
+    }
+  };
+
+  const pendingIntakeTotal = (intakeStatus?.pendingShareCount || 0) + (intakeStatus?.pendingWatcherCount || 0);
 
   useEffect(() => {
     const handleStatusChange = () => {
@@ -486,6 +645,185 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         }}
         onClose={() => setIsDecoyModalOpen(false)}
       />
+
+      {/* Share-to-Recall & Auto-Index Screenshot Watcher */}
+      <div className="liquid-glass-card rounded-[22px] p-4.5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <Share2 className="h-4 w-4 text-[#3478F6] stroke-[2]" />
+            <span>Share-to-Recall & Auto-Index</span>
+          </div>
+          {!isPaid ? (
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-black uppercase text-white">
+              PAID
+            </span>
+          ) : intakeStatus?.supported && intakeStatus.watcherEnabled ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Watching
+            </span>
+          ) : null}
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          {/* 1-Tap Share Auto-Upload */}
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Share2 className="h-4 w-4 text-[#3478F6] shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-[#172B4D] truncate">1-Tap Share Auto-Upload</p>
+                <p className="text-[10.5px] text-slate-500 leading-tight">
+                  Share from WhatsApp, Instagram, or BGMI to index immediately
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={intakeBusy || (isPaid && !intakeStatus?.supported)}
+              onClick={handleToggleAutoUploadShares}
+              className={`shrink-0 rounded-full px-3 py-1 text-[10.5px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                isPaid && intakeStatus?.supported && intakeStatus.autoUploadShares
+                  ? 'bg-[#3478F6] text-white'
+                  : 'bg-slate-200/80 text-slate-600'
+              }`}
+            >
+              {!isPaid ? 'Pro' : !intakeStatus?.supported ? 'App' : intakeStatus.autoUploadShares ? 'Auto' : 'Review'}
+            </button>
+          </div>
+
+          {/* Live Screenshot Watcher */}
+          <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ScanSearch className="h-4 w-4 text-emerald-600 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-[#172B4D] truncate">Auto-Index New Screenshots</p>
+                <p className="text-[10.5px] text-slate-500 leading-tight">
+                  {intakeStatus?.supported
+                    ? intakeStatus.permissionState === 'limited'
+                      ? 'Limited photo access — full access recommended'
+                      : 'Only scans Screenshots folder (skips camera photos)'
+                    : 'Runs natively inside the RECALL Android app'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={intakeBusy || (isPaid && !intakeStatus?.supported)}
+              onClick={handleToggleScreenshotWatcher}
+              className={`shrink-0 rounded-full px-3 py-1 text-[10.5px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                isPaid && intakeStatus?.supported && intakeStatus.watcherEnabled
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-200/80 text-slate-600'
+              }`}
+            >
+              {!isPaid ? 'Pro' : !intakeStatus?.supported ? 'App' : intakeStatus.watcherEnabled ? 'On' : 'Off'}
+            </button>
+          </div>
+
+          {/* Background Detection (JobScheduler) */}
+          {intakeStatus?.supported && intakeStatus.watcherEnabled && (
+            <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white/75 border border-white px-3 py-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BellRing className="h-4 w-4 text-amber-600 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-bold text-[#172B4D] truncate">Background Detection</p>
+                  <p className="text-[10.5px] text-slate-500 leading-tight">
+                    Zero-battery Android trigger queues screenshots even when closed
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={intakeBusy}
+                onClick={handleToggleBackgroundWatch}
+                className={`shrink-0 rounded-full px-3 py-1 text-[10.5px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                  intakeStatus.backgroundEnabled
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-slate-200/80 text-slate-600'
+                }`}
+              >
+                {intakeStatus.backgroundEnabled ? 'On' : 'Off'}
+              </button>
+            </div>
+          )}
+
+          {/* One-Tap Recent Backfill Actions on Native Android */}
+          {intakeStatus?.supported && isPaid && (
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={intakeBusy}
+                onClick={() => handleScanBackfill(24)}
+                className="flex h-9 items-center justify-center gap-1.5 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#172B4D] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+              >
+                <History className="h-3.5 w-3.5 text-[#3478F6]" />
+                <span>Scan Last 24h</span>
+              </button>
+              <button
+                type="button"
+                disabled={intakeBusy}
+                onClick={() => handleScanBackfill(168)}
+                className="flex h-9 items-center justify-center gap-1.5 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#172B4D] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+              >
+                <ScanSearch className="h-3.5 w-3.5 text-[#3478F6]" />
+                <span>Scan Last 7d</span>
+              </button>
+            </div>
+          )}
+
+          {/* Pending Queue Bar */}
+          {intakeStatus?.supported && pendingIntakeTotal > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-[14px] bg-blue-50/85 border border-blue-200/70 px-3 py-2">
+              <span className="text-[11px] font-bold text-[#172B4D]">
+                {pendingIntakeTotal} queued for sync
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={intakeBusy}
+                  onClick={() => window.dispatchEvent(new CustomEvent('recall:drain-intake'))}
+                  className="rounded-full bg-[#3478F6] px-2.5 py-1 text-[10px] font-bold text-white active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  Sync Now
+                </button>
+                <button
+                  type="button"
+                  disabled={intakeBusy}
+                  onClick={handleClearIntakeQueue}
+                  className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-rose-600 border border-rose-200 active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {intakeStatus?.supported && (intakeStatus.totalAutoQueued > 0 || intakeStatus.lastScanAt) && (
+            <div className="flex items-center justify-between px-1 text-[10px] text-slate-400 font-medium">
+              <span>Auto-detected: {intakeStatus.totalAutoQueued}</span>
+              {intakeStatus.lastScanAt && (
+                <span>
+                  Last check:{' '}
+                  {new Date(intakeStatus.lastScanAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              )}
+            </div>
+          )}
+
+          {intakeNote && (
+            <p className="text-[10.5px] font-semibold text-[#3478F6] px-1 leading-snug">{intakeNote}</p>
+          )}
+
+          {!intakeStatus?.supported && (
+            <p className="text-[10.5px] text-slate-400 px-1 leading-relaxed">
+              Install the RECALL Android app for 1-tap Share Sheet capture and automatic screenshot watching.
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Vision Index Upgrade Card */}
       <div className="liquid-glass-card rounded-[24px] p-4 space-y-3">

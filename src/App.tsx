@@ -1,11 +1,14 @@
-import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { App as CapApp } from '@capacitor/app';
 import { AuthView } from './components/AuthView';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type TabType } from './components/BottomNav';
 import { LibraryView } from './components/LibraryView';
 import { SplashScreen } from './components/SplashScreen';
 import { SignOutTransition } from './components/SignOutTransition';
+import { IntakeStatusPill, type IntakeBannerState } from './components/IntakeStatusPill';
+import { recallIntake } from './plugins/recallIntake';
 import { api } from './services/api';
 import { backHandler, useBackButton } from './utils/backHandler';
 import { getPrivacyCurtainEnabled } from './utils/biometricVault';
@@ -88,6 +91,9 @@ const RecallMainApp: React.FC = () => {
   const [isInitializing, setIsInitializing] = useState(true);
   const [sharedIntakeFiles, setSharedIntakeFiles] = useState<File[]>([]);
   const [isPrivacyCurtainActive, setIsPrivacyCurtainActive] = useState(false);
+  const [intakeBanner, setIntakeBanner] = useState<IntakeBannerState | null>(null);
+  const intakeDrainingRef = useRef(false);
+  const intakeDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Active Mobile Tab
   const [currentTab, setCurrentTab] = useState<TabType>('library');
@@ -454,42 +460,247 @@ const RecallMainApp: React.FC = () => {
     };
   }, [user, isPaid]);
 
-  useEffect(() => {
-    const convertSharedPayload = async (items: Array<{ name: string; mimeType: string; dataUrl: string }>) => {
-      if (!Array.isArray(items) || items.length === 0 || !user) return;
-      if (!isPaid) {
-        setIsSubscriptionOpen(true);
-        return;
-      }
-      const files: File[] = [];
-      for (const item of items) {
-        try {
-          const resp = await fetch(item.dataUrl);
-          const blob = await resp.blob();
-          files.push(new File([blob], item.name || 'shared-screenshot.png', { type: item.mimeType || 'image/png' }));
-        } catch {}
-      }
-      if (files.length > 0) {
-        setSharedIntakeFiles(files);
-        setIsUploadOpen(true);
-      }
-    };
-
-    const onShared = (ev: Event) => {
-      const custom = ev as CustomEvent<Array<{ name: string; mimeType: string; dataUrl: string }>>;
-      if (custom?.detail) {
-        void convertSharedPayload(custom.detail);
-      }
-    };
-
-    window.addEventListener('recall:shared-images', onShared);
-    const pending = (window as any).__RECALL_PENDING_SHARES__;
-    if (Array.isArray(pending) && pending.length > 0 && user) {
-      (window as any).__RECALL_PENDING_SHARES__ = null;
-      void convertSharedPayload(pending);
+  const scheduleIntakeDismiss = useCallback((delayMs = 3400) => {
+    if (intakeDismissTimerRef.current) {
+      clearTimeout(intakeDismissTimerRef.current);
     }
-    return () => window.removeEventListener('recall:shared-images', onShared);
-  }, [user, isPaid]);
+    intakeDismissTimerRef.current = setTimeout(() => {
+      setIntakeBanner(null);
+      intakeDismissTimerRef.current = null;
+    }, delayMs);
+  }, []);
+
+  const notifyIntakeStatusChanged = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('recall:intake-status-changed'));
+  }, []);
+
+  const drainNativeIntakeQueue = useCallback(async (options?: { openPaywallIfFree?: boolean }) => {
+    if (!user || !recallIntake.isSupported() || intakeDrainingRef.current) return;
+
+    const queue = await recallIntake.getPendingQueue();
+    if (queue.length === 0) {
+      notifyIntakeStatusChanged();
+      return;
+    }
+
+    const shareItems = queue.filter((q) => q.source === 'share');
+    const watcherItems = queue.filter((q) => q.source === 'watcher');
+    const primarySource = shareItems.length > 0 ? 'share' : 'watcher';
+
+    if (!isPaid) {
+      setIntakeBanner({
+        phase: 'upgrade_required',
+        source: primarySource,
+        current: 0,
+        total: queue.length,
+        message: `${queue.length} screenshot${queue.length === 1 ? '' : 's'} queued. Upgrade to Basic or Pro to auto-save.`,
+      });
+      if (options?.openPaywallIfFree && shareItems.length > 0) {
+        setIsSubscriptionOpen(true);
+      }
+      notifyIntakeStatusChanged();
+      return;
+    }
+
+    const status = await recallIntake.getStatus();
+
+    // If user disabled 1-tap auto-upload for shares, route share items into UploadSheet for review.
+    if (!status.autoUploadShares && shareItems.length > 0) {
+      intakeDrainingRef.current = true;
+      try {
+        const files: File[] = [];
+        for (const item of shareItems) {
+          const file = await recallIntake.readQueuedItemAsFile(item.id);
+          if (file) {
+            files.push(file);
+          }
+          await recallIntake.acknowledgeQueuedItem(item.id);
+        }
+        if (files.length > 0) {
+          setSharedIntakeFiles((prev) => [...prev, ...files]);
+          setIsUploadOpen(true);
+        }
+      } finally {
+        intakeDrainingRef.current = false;
+        notifyIntakeStatusChanged();
+      }
+      if (watcherItems.length === 0) return;
+    }
+
+    const autoItems = status.autoUploadShares ? queue : watcherItems;
+    if (autoItems.length === 0) return;
+
+    intakeDrainingRef.current = true;
+    if (intakeDismissTimerRef.current) {
+      clearTimeout(intakeDismissTimerRef.current);
+      intakeDismissTimerRef.current = null;
+    }
+
+    let uploaded = 0;
+    let failed = 0;
+    let hitLimit = false;
+    const total = autoItems.length;
+    const activeSource = autoItems[0].source;
+
+    setIntakeBanner({
+      phase: 'syncing',
+      source: activeSource,
+      current: 0,
+      total,
+      message:
+        activeSource === 'share'
+          ? `Saving ${total} shared screenshot${total === 1 ? '' : 's'} to your vault...`
+          : `Auto-indexing ${total} new screenshot${total === 1 ? '' : 's'}...`,
+    });
+
+    try {
+      for (let i = 0; i < autoItems.length; i += 1) {
+        const item = autoItems[i];
+        setIntakeBanner({
+          phase: 'syncing',
+          source: item.source,
+          current: i + 1,
+          total,
+          message: `Uploading ${item.displayName}...`,
+        });
+
+        const file = await recallIntake.readQueuedItemAsFile(item.id);
+        if (!file) {
+          // File was deleted from device or unreadable; remove stale entry so queue won't jam.
+          await recallIntake.acknowledgeQueuedItem(item.id);
+          failed += 1;
+          continue;
+        }
+
+        try {
+          await api.uploadScreenshots([file]);
+          await recallIntake.acknowledgeQueuedItem(item.id);
+          uploaded += 1;
+        } catch (err: any) {
+          const msg = String(err?.message || '');
+          if (err?.code === 'UPGRADE_REQUIRED' || msg.toLowerCase().includes('limit reached')) {
+            hitLimit = true;
+            setIntakeBanner({
+              phase: 'upgrade_required',
+              source: item.source,
+              current: uploaded,
+              total,
+              message: msg || 'Vault storage limit reached. Upgrade to continue auto-saving.',
+            });
+            break;
+          }
+          failed += 1;
+        }
+      }
+
+      if (uploaded > 0) {
+        await fetchScreenshots({ silent: true });
+      }
+
+      if (!hitLimit) {
+        if (uploaded > 0 && failed === 0) {
+          setIntakeBanner({
+            phase: 'done',
+            source: activeSource,
+            current: uploaded,
+            total,
+            message: `Saved ${uploaded} screenshot${uploaded === 1 ? '' : 's'} — AI indexing running now.`,
+          });
+          scheduleIntakeDismiss(3600);
+        } else if (uploaded > 0 && failed > 0) {
+          setIntakeBanner({
+            phase: 'error',
+            source: activeSource,
+            current: uploaded,
+            total,
+            message: `Saved ${uploaded}, ${failed} pending retry. Check your connection.`,
+          });
+        } else if (failed > 0) {
+          setIntakeBanner({
+            phase: 'error',
+            source: activeSource,
+            current: 0,
+            total,
+            message: `Could not sync ${failed} screenshot${failed === 1 ? '' : 's'}. Tap retry when online.`,
+          });
+        }
+      }
+    } finally {
+      intakeDrainingRef.current = false;
+      notifyIntakeStatusChanged();
+    }
+  }, [user, isPaid, fetchScreenshots, scheduleIntakeDismiss, notifyIntakeStatusChanged]);
+
+  useEffect(() => {
+    if (!user || !recallIntake.isSupported()) return;
+    let disposed = false;
+
+    // Drain any queued shares or background-detected screenshots after login / cold launch.
+    const launchTimer = setTimeout(() => {
+      if (!disposed) void drainNativeIntakeQueue({ openPaywallIfFree: false });
+    }, 350);
+
+    let shareHandle: { remove: () => Promise<void> } | null = null;
+    let watchHandle: { remove: () => Promise<void> } | null = null;
+    let appStateHandle: { remove: () => Promise<void> } | null = null;
+
+    void recallIntake.addListener('sharesQueued', () => {
+      if (!disposed) void drainNativeIntakeQueue({ openPaywallIfFree: true });
+    }).then((h) => {
+      if (disposed) {
+        void h?.remove?.();
+      } else {
+        shareHandle = h;
+      }
+    });
+
+    void recallIntake.addListener('screenshotsDetected', () => {
+      if (!disposed) void drainNativeIntakeQueue({ openPaywallIfFree: false });
+    }).then((h) => {
+      if (disposed) {
+        void h?.remove?.();
+      } else {
+        watchHandle = h;
+      }
+    });
+
+    try {
+      void CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive && !disposed) {
+          void drainNativeIntakeQueue({ openPaywallIfFree: false });
+        }
+      }).then((h) => {
+        if (disposed) {
+          void h?.remove?.();
+        } else {
+          appStateHandle = h;
+        }
+      });
+    } catch {}
+
+    const onManualDrain = () => {
+      void drainNativeIntakeQueue({ openPaywallIfFree: true });
+    };
+    const onOnline = () => {
+      void drainNativeIntakeQueue({ openPaywallIfFree: false });
+    };
+
+    window.addEventListener('recall:drain-intake', onManualDrain);
+    window.addEventListener('online', onOnline);
+
+    return () => {
+      disposed = true;
+      clearTimeout(launchTimer);
+      window.removeEventListener('recall:drain-intake', onManualDrain);
+      window.removeEventListener('online', onOnline);
+      void shareHandle?.remove?.();
+      void watchHandle?.remove?.();
+      void appStateHandle?.remove?.();
+      if (intakeDismissTimerRef.current) {
+        clearTimeout(intakeDismissTimerRef.current);
+      }
+    };
+  }, [user, drainNativeIntakeQueue]);
 
   return (
     <>
@@ -736,6 +947,16 @@ const RecallMainApp: React.FC = () => {
       )}
 
       {/* Android Hardware Back Press Exit Toast */}
+      <IntakeStatusPill
+        state={intakeBanner}
+        onDismiss={() => setIntakeBanner(null)}
+        onRetry={() => void drainNativeIntakeQueue()}
+        onUpgrade={() => {
+          setIntakeBanner(null);
+          setIsSubscriptionOpen(true);
+        }}
+      />
+
       <AnimatePresence>
         {exitToast && (
           <motion.div
